@@ -1,5 +1,5 @@
 """One-off transform of app/index.html (Atelier Français):
-- AI calls go to Google Gemini (gemini-2.5-flash) with the user's own key from localStorage
+- AI calls go to Google Gemini (gemini-3.5-flash-lite) with the user's own key from localStorage
   (falls back to Claude's helper only where Gemini can't be reached, e.g. inside claude.ai).
 - Gemini key modal; Music: paste lyrics or pick MP3 (never stored), Gemini transcribes audio,
   translates every line fr/vi/en, extracts slang + grammar into Grammar, Practice, Listening,
@@ -43,10 +43,10 @@ for k in ("bg", "nav", "ttl", "deco"):
 s = s[:m.start()] + 'const AFS=' + json.dumps(afs, ensure_ascii=False) + ';' + s[m.end():]
 
 # ---------------------------------------------------------------- 2. Gemini adapter
-GEM = r'''/* ---------- Gemini (Google AI Studio key, gemini-2.5-flash) ----------
+GEM = r'''/* ---------- Gemini (Google AI Studio key, gemini-3.5-flash-lite) ----------
  Mọi chỗ gọi AI (ask, CL.sample) đi qua GEMS. Key nằm trong localStorage của trình duyệt này.
  Trên claude.ai trang bị chặn kết nối ra ngoài: khi đó, hoặc khi chưa có key, dùng trợ lý của Claude nếu có. */
-const GEMK="af-gemini-key",GEM_URL="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:";
+const GEMK="af-gemini-key",GEM_URL="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:";
 const gemKey=()=>{try{return localStorage.getItem(GEMK)||""}catch(e){return""}};
 const blob64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>no(r.error);r.readAsDataURL(b)});
 async function gemParts(text,blobs){const p=[];for(const b of blobs||[])p.push({inlineData:{mimeType:b.type||"image/png",data:await blob64(b)}});p.push({text:String(text||"")});return p}
@@ -81,7 +81,7 @@ function gemModal(open){let m=document.getElementById("gemm");
  if(!open){m.hidden=true;return}
  const k=gemKey(),mask=k?k.slice(0,6)+"…"+k.slice(-4):"";
  m.innerHTML=`<div class="gbox" role="dialog" aria-modal="true" aria-labelledby="gemt"><div class="row" style="margin:0"><h3 id="gemt" style="margin:0">${L3("Kết nối Gemini","Connect Gemini","Connecter Gemini")}</h3><span class="sp"></span><button class="ghost" data-act="gemx" aria-label="${L3("Đóng","Close","Fermer")}">✕</button></div>
- <p class="mu" style="font-size:14px">${L3("Minou, trợ lý nhạc và mọi phần chấm bài dùng Google Gemini (gemini-2.5-flash, gói miễn phí). Lấy key miễn phí ở","Minou, the music assistant and all marking use Google Gemini (gemini-2.5-flash, free tier). Get a free key at","Minou, l’assistant musique et les corrections utilisent Google Gemini (gemini-2.5-flash, offre gratuite). Clé gratuite sur")} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>${L3(", rồi dán vào đây. Key chỉ lưu trong trình duyệt này."," and paste it here. The key stays in this browser only.",", puis collez-la ici. La clé reste dans ce navigateur.")}</p>
+ <p class="mu" style="font-size:14px">${L3("Minou, trợ lý nhạc và mọi phần chấm bài dùng Google Gemini (gemini-3.5-flash-lite, gói miễn phí). Lấy key miễn phí ở","Minou, the music assistant and all marking use Google Gemini (gemini-3.5-flash-lite, free tier). Get a free key at","Minou, l’assistant musique et les corrections utilisent Google Gemini (gemini-3.5-flash-lite, offre gratuite). Clé gratuite sur")} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>${L3(", rồi dán vào đây. Key chỉ lưu trong trình duyệt này."," and paste it here. The key stays in this browser only.",", puis collez-la ici. La clé reste dans ce navigateur.")}</p>
  ${k?`<p style="margin:6px 0">${L3("Đang dùng key","Using key","Clé utilisée")} <b>${esc(mask)}</b></p>`:""}
  <label for="gemk" style="font-size:14px;font-weight:700">${L3("API key","API key","Clé API")}</label><input type="password" id="gemk" autocomplete="off" spellcheck="false" placeholder="AIza…" style="width:100%;margin:6px 0">
  <div class="row"><button class="pri" data-act="gemsave">${L3("Lưu key","Save key","Enregistrer")}</button><button class="ghost" data-act="gemtest" ${k?"":"disabled"}>${L3("Thử kết nối","Test connection","Tester")}</button>${k?`<button class="ghost" data-act="gemdel">${L3("Xoá key","Remove key","Supprimer la clé")}</button>`:""}</div>

@@ -29,7 +29,7 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
 ## AI: Google Gemini (since 2026-12)
 - `app/index.html` is the source of truth (same file is published to the artifact; `artifact/index.html` mirrors it).
   `scripts/gemini_update.py` was a one-off transform of the pre-Gemini HTML; for new changes edit `app/index.html` directly.
-- Minou chat, music assistant and all marking call Gemini REST: `gemini-2.5-flash` at generativelanguage.googleapis.com,
+- Minou chat, music assistant and all marking call Gemini REST: `gemini-3.5-flash-lite` at generativelanguage.googleapis.com,
   key from localStorage `af-gemini-key` (header ✦ Gemini button opens the key modal). `CL.sample = GEMS`.
 - claude.ai's artifact CSP blocks outside fetches, so inside the artifact it falls back to Claude's helper (`CL.csample`)
   on `no_key`/`network`. Gemini only really runs when app/index.html is opened outside claude.ai.
