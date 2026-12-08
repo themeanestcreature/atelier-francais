@@ -6,3 +6,4 @@ artifact/index.orig.html
 *.zip
 *.bundle
 qa/gem/
+.tts-cache/

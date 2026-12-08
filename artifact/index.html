@@ -3008,6 +3008,71 @@ try{show(curTab())}catch(e){}navRedraw();
 
 <style>.langsw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0 14px}.langsw,.langsw *{font-family:Nunito,system-ui,sans-serif!important}.langsw div{display:flex;gap:6px;flex-wrap:wrap}.langsw button.on{background:var(--rose);border-color:var(--rose);color:var(--on)}.langsw small{flex-basis:100%}</style>
 <style>
+.af-ttsbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:calc(13.5px*var(--fs,1));color:var(--mu)}
+.af-voice{width:auto;max-width:100%;padding:5px 30px 5px 12px!important;font-size:calc(13.5px*var(--fs,1));border-radius:calc(999px*var(--rd,1))!important;color:var(--ink)}
+.af-spd{padding:3px 11px!important;font-size:calc(12.5px*var(--fs,1))!important;color:var(--ink);margin-left:4px}
+.af-spd[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:var(--on)}
+.af-eng{font-size:calc(12.5px*var(--fs,1));color:var(--mu)}
+</style>
+<script>
+/* Neural TTS for vocabulary, flashcards, quotes and examples.
+   Order: memory cache -> local Edge proxy (scripts/edge_tts_server.py) -> pre-generated pack (AF_TTSPACK) -> deepest local fr-FR male voice.
+   NOT used for: uploaded/recorded audio, the Music tab, dialogues, Minou chat. */
+(function(){
+const KEY="af-tts",VO=[
+ {id:"henri",n:"Henri",d:["Trầm & chín chắn","Deep & Mature","Grave et posé"],v:"fr-FR-HenriNeural",p:"-14Hz",r:10},
+ {id:"remy",n:"Rémy",d:["Ấm & mượt","Warm & Smooth","Chaleureux et fluide"],v:"fr-FR-RemyMultilingualNeural",p:"-10Hz",r:8},
+ {id:"antoine",n:"Antoine",d:["Trầm & rõ chữ","Low & Crisp","Grave et net"],v:"fr-CA-AntoineNeural",p:"-12Hz",r:10}];
+let P={v:"henri",spd:1,url:""};try{Object.assign(P,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+if(!VO.some(x=>x.id===P.v))P.v="henri";if(P.spd!==.85)P.spd=1;
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const cache=new Map();let cur=null,down=0,warned=false,engine="";
+const voice=()=>VO.find(x=>x.id===P.v)||VO[0];
+function endpoints(){const e=[];if(P.url)e.push(P.url.replace(/\/$/,""));
+ if(/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))e.push(location.origin);
+ else e.push("http://127.0.0.1:8787");return e}
+function params(spd){const v=voice(),pct=Math.round((1+v.r/100)*spd*100-100);return{voice:v.v,pitch:v.p,rate:(pct>=0?"+":"")+pct+"%"}}
+async function edge(text,spd){const q=params(spd),k=[q.voice,q.rate,q.pitch,text].join("|");if(cache.has(k))return cache.get(k);
+ if(Date.now()-down<60000)throw 0;let err;
+ for(const b of endpoints()){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+   const r=await fetch(b+"/tts?"+new URLSearchParams(Object.assign({text},q)),{signal:c.signal});clearTimeout(t);if(!r.ok)throw 0;
+   const u=URL.createObjectURL(await r.blob());cache.set(k,u);if(cache.size>80){const o=cache.keys().next().value;URL.revokeObjectURL(cache.get(o));cache.delete(o)}return u}catch(e){err=e}}
+ down=Date.now();throw err||0}
+function packUrl(t){const P2=window.AF_TTSPACK;return P2&&P2[hsh(t)]||null}
+function pickLocal(){const vs=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^fr/i.test(v.lang));
+ const fem=/am[ée]lie|marie|denise|eloise|julie|hortense|audrey|c[ée]line|female|femme|k[ée]vin?e?s?/i,mal=/thomas|henri|remy|paul|antoine|claude|mathieu|guillaume|nicolas|jean|pierre|male|homme|daniel|bernard|louis|google fran/i;
+ const sc=v=>(/^fr[-_]FR/i.test(v.lang)?4:0)+(v.localService?3:0)+(mal.test(v.name)&&!fem.test(v.name)?5:0)-(fem.test(v.name)?6:0);
+ return vs.sort((a,b)=>sc(b)-sc(a))[0]||null}
+function stopA(){if(cur){try{cur.pause();cur.src=""}catch(e){}cur=null}}
+function play(url){stopA();return new Promise((res,rej)=>{const a=new Audio(url);cur=a;a.onended=()=>res(true);a.onerror=()=>rej(0);a.play().catch(rej)})}
+function local(text,spd){if(!window.speechSynthesis){if(typeof speak==="function")speak(text,spd);return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=pickLocal();u.lang="fr-FR";if(v){try{u.voice=v}catch(e){}}u.pitch=.82;u.rate=1.08*spd;speechSynthesis.speak(u)}
+async function say(text,o){text=String(text||"").replace(/\([^)]*\)/g,"").replace(/___+/g,"…").replace(/\s+/g," ").trim();if(!text)return;
+ const spd=P.spd;try{stopSpeak()}catch(e){}
+ try{const u=await edge(text,spd);engine="edge";stat();await play(u);return}catch(e){}
+ const pk=packUrl(text);if(pk){try{engine="pack";stat();await play(pk);return}catch(e){}}
+ engine="local";stat();if(!warned){warned=true;toast(L3("Đang dùng giọng dự phòng của thiết bị. Chạy scripts/edge_tts_server.py rồi mở http://localhost:8787 để có giọng Neural.","Using the device’s fallback voice. Run scripts/edge_tts_server.py and open http://localhost:8787 for the Neural voice.","Voix de secours de l’appareil. Lance scripts/edge_tts_server.py et ouvre http://localhost:8787 pour la voix neuronale."))}
+ local(text,spd)}
+window.afSay=say;
+const _s=window.stopSpeak;window.stopSpeak=function(){stopA();return _s.apply(this,arguments)};
+const lbl=()=>P.spd===1?"1.0×":"0.85×";
+const sLab=()=>engine==="edge"?"● Edge Neural":engine==="pack"?"● "+L3("Bản thu sẵn","Pre-recorded","Pré-enregistré"):engine==="local"?"○ "+L3("Giọng thiết bị","Device voice","Voix appareil"):"";
+function stat(){document.querySelectorAll(".af-eng").forEach(e=>e.textContent=sLab())}
+window.afSpdBtn=()=>`<button class="af-spd ghost" data-act="af_spd" data-notr aria-pressed="${P.spd!==1}" aria-label="${esc(L3("Tốc độ đọc","Speech speed","Vitesse"))}: ${lbl()}" title="${esc(L3("Đổi tốc độ 0.85× / 1.0×","Toggle 0.85× / 1.0×","Basculer 0,85× / 1,0×"))}">${lbl()}</button>`;
+window.afVoiceBar=()=>`<span class="af-ttsbar" data-notr><span aria-hidden="true">🔊</span><select class="af-voice" aria-label="${esc(L3("Giọng đọc","Voice","Voix"))}" data-afv>${VO.map(x=>`<option value="${x.id}" ${x.id===P.v?"selected":""}>${x.n} · ${esc(L3(x.d[0],x.d[1],x.d[2]))}${x.id==="henri"?" ★":""}</option>`).join("")}</select><span class="af-eng" role="status">${esc(sLab())}</span></span>`;
+Object.assign(ACT,{say:t=>say(t.dataset.t),af_spd:()=>{P.spd=P.spd===1?.85:1;keep();document.querySelectorAll(".af-spd").forEach(b=>{b.textContent=lbl();b.setAttribute("aria-pressed",P.spd!==1);b.setAttribute("aria-label",L3("Tốc độ đọc","Speech speed","Vitesse")+": "+lbl())})}});
+if(ACT.fcsay)ACT.fcsay=()=>{const c=FS.q[FS.i];if(c)say(c.f.replace(/\s*\(\+[^)]*\)/g,"").replace(/…/g,""))};
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.afv!=null){P.v=t.value;keep();document.querySelectorAll("[data-afv]").forEach(s=>s.value=P.v);say("Bonjour, je suis "+voice().n+".")}});
+/* add the speed toggle next to every vocab/flashcard play button, and a voice bar once per view */
+let busy=false;function deco(){if(busy)return;busy=true;try{const v=document.getElementById("v");if(!v)return;
+ const btns=[...v.querySelectorAll('[data-act=say],[data-act=fcsay]')];
+ btns.forEach(b=>{const n=b.nextElementSibling;if(!(n&&n.classList.contains("af-spd")))b.insertAdjacentHTML("afterend",afSpdBtn())});
+ if(btns.length&&!v.querySelector("[data-afv]")){const f=v.querySelector(".vhead,.ttl,h2");(f||v.firstElementChild)&&(f||v.firstElementChild).insertAdjacentHTML("afterend",'<div style="margin:6px 0">'+afVoiceBar()+"</div>")}}finally{busy=false}}
+try{new MutationObserver(()=>deco()).observe(document.getElementById("v"),{childList:true,subtree:true});deco()}catch(e){}
+if(window.speechSynthesis)speechSynthesis.getVoices();
+})();
+</script>
+<style>
 /* Smart Flashcards: only theme variables (--paper --ink --rose --line --hl --on …) so every preset and the dark mode apply */
 .sf-wrap .chips{margin:8px 0}
 .sf-wrap .chips button .n{opacity:.85;font-size:.85em;margin-left:4px}
@@ -3145,7 +3210,7 @@ function drawStudy(){const el=$("#sfstudy");if(!el)return;const c=Q[idx];if(!c){
  const back=`<div class="sf-def"${nt}>${esc(c.b||"—")}</div>${c.use?`<div class="sf-def"${nt}><b${NT}>${esc(L3("Cách dùng","Usage","Emploi"))}:</b> ${esc(c.use)}</div>`:""}${c.x?`<div class="sf-ex" lang="fr">${esc(c.x)}</div>`:""}${c.ctx?`<div class="sf-ctx"><div lang="fr">« ${esc(c.ctx.line)} »</div>${c.ctx.vi?`<div${NT}>${esc(c.ctx.vi)}</div>`:""}<small${NT}>♪ ${esc(c.ctx.title)}${c.ctx.artist?" · "+esc(c.ctx.artist):""}</small></div>`:c.deck==="music"&&c.src?`<div class="sf-src"${NT}>♪ ${esc(c.src)}</div>`:c.src?`<div class="sf-src"${NT}>${esc(c.src)}</div>`:""}`;
  el.innerHTML=`<div class="sf-scene"><div class="sf-card ${flip?"flip":""}" role="button" tabindex="0" data-act="sf_flip" aria-label="${esc(L3("Lật thẻ","Flip card","Retourner la carte"))}: ${esc(c.f)}"><div class="sf-face sf-front" data-s="${s}" ${flip?'aria-hidden="true"':""}>${front}</div><div class="sf-face sf-back" data-s="${s}" ${flip?"":'aria-hidden="true"'}>${back}</div></div></div>
  <div class="mu" style="text-align:center"${NT}>${idx+1} / ${Q.length}${s?" · "+SI[s]+" "+esc(dl(SF.find(x=>x[0]===s)[1])):""}</div>
- <div class="sf-ctl"><button data-act="sf_prev" aria-label="${esc(L3("Thẻ trước","Previous","Précédente"))}">◀</button><button data-act="sf_say" data-w="f" ${c.sf?"":"disabled"} aria-label="${esc(L3("Nghe từ (fr-FR)","Listen to term (fr-FR)","Écouter le terme (fr-FR)"))}">🔊 ${T("Từ","Term","Terme")}</button><button data-act="sf_say" data-w="x" ${c.sx?"":"disabled"} aria-label="${esc(L3("Nghe ví dụ (fr-FR)","Listen to example (fr-FR)","Écouter l’exemple (fr-FR)"))}">🔊 ${T("Ví dụ","Example","Exemple")}</button><button data-act="sf_next" aria-label="${esc(L3("Thẻ sau","Next","Suivante"))}">▶</button></div>
+ <div class="sf-ctl"><button data-act="sf_prev" aria-label="${esc(L3("Thẻ trước","Previous","Précédente"))}">◀</button><button data-act="sf_say" data-w="f" ${c.sf?"":"disabled"} aria-label="${esc(L3("Nghe từ (fr-FR)","Listen to term (fr-FR)","Écouter le terme (fr-FR)"))}">🔊 ${T("Từ","Term","Terme")}</button><button data-act="sf_say" data-w="x" ${c.sx?"":"disabled"} aria-label="${esc(L3("Nghe ví dụ (fr-FR)","Listen to example (fr-FR)","Écouter l’exemple (fr-FR)"))}">🔊 ${T("Ví dụ","Example","Exemple")}</button>${afSpdBtn()}<button data-act="sf_next" aria-label="${esc(L3("Thẻ sau","Next","Suivante"))}">▶</button></div>
  <div class="sf-ctl" role="group" aria-label="${esc(L3("Đánh dấu mức nhớ","Mark status","Marquer le statut"))}">${["h","l","m"].map(k=>`<button data-act="sf_mark" data-k="${k}" aria-pressed="${s===k}">${SI[k]} ${esc(dl(SF.find(x=>x[0]===k)[1]))}</button>`).join("")}${c.deck==="custom"?`<button class="ghost" data-act="sf_edit" data-id="${esc(c.id)}">✎ ${T("Sửa","Edit","Modifier")}</button><button class="ghost" data-act="sf_del" data-id="${esc(c.id)}">🗑 ${T("Xoá","Delete","Supprimer")}</button>`:""}</div>`}
 function drawList(){const el=$("#sflist");if(!el)return;const L=Q.slice(0,shown);
  el.innerHTML=Q.length?`<div class="sf-list">${L.map((c,i)=>`<button class="sf-it ${i===idx?"on":""}" data-act="sf_go" data-i="${i}"><b ${c.fl?'lang="fr"':""}>${esc(clip(c.f,60))}</b><span${c.deck==="gram"||c.deck==="vocab"?"":NT}>${esc(clip(c.b,80))}</span>${FL.st[c.id]?`<span class="sf-st"${NT}>${SI[FL.st[c.id]]} ${esc(dl(SF.find(x=>x[0]===FL.st[c.id])[1]))}</span>`:""}</button>`).join("")}</div>${Q.length>shown?`<div class="row"><button data-act="sf_more">${T("Xem thêm","Show more","Voir plus")} (${Q.length-shown})</button></div>`:""}`:""}
@@ -3159,14 +3224,13 @@ window.vFlash=function(){buildAll();FL.mseen=CARDS.filter(c=>c.deck==="music").l
  $("#v").innerHTML=`<div class="sf-wrap"><div class="ttl">${typeof DZ!=="undefined"?DZ:""}<h2${NT}>${esc(L3("Thẻ thông minh","Smart Flashcards","Cartes intelligentes"))}</h2></div>
  <p class="mu"${NT}>${esc(L3("Thẻ tự tạo từ ngữ pháp và bài học trong app, từ vựng + lời gốc của các bài hát Gemini đã phân tích, và thẻ bạn dán vào.","Cards built from the app’s grammar and lessons, from songs Gemini has analysed (with the original lyric), and from text you paste.","Cartes créées à partir de la grammaire et des leçons, des chansons analysées par Gemini (avec la ligne d’origine) et de ton texte collé."))}</p>
  <div class="chips" role="group" aria-label="${esc(L3("Bộ thẻ","Decks","Paquets"))}">${DK.map(d=>`<button data-act="sf_deck" data-k="${d[0]}" aria-pressed="${FL.ui.deck===d[0]}" class="${FL.ui.deck===d[0]?"on":""}">${esc(dl(d[1]))}<span class="n">${cn(d[0])}</span></button>`).join("")}</div>
- <div class="sf-tools"><input type="text" id="sfq" lang="fr" value="${esc(search)}" placeholder="${esc(L3("Tìm thẻ…","Search cards…","Chercher…"))}" aria-label="${esc(L3("Tìm thẻ","Search cards","Chercher des cartes"))}" autocomplete="off"><select id="sftag" aria-label="Tag"></select></div>
+ <div class="sf-tools"><input type="text" id="sfq" lang="fr" value="${esc(search)}" placeholder="${esc(L3("Tìm thẻ…","Search cards…","Chercher…"))}" aria-label="${esc(L3("Tìm thẻ","Search cards","Chercher des cartes"))}" autocomplete="off"><select id="sftag" aria-label="Tag"></select>${afVoiceBar()}</div>
  <div class="chips" role="group" aria-label="${esc(L3("Lọc theo mức nhớ","Filter by status","Filtrer par statut"))}">${SF.map(d=>`<button data-act="sf_stf" data-k="${d[0]}" aria-pressed="${FL.ui.stf===d[0]}" class="${FL.ui.stf===d[0]?"on":""}">${d[0]==="h"||d[0]==="l"||d[0]==="m"?SI[d[0]]+" ":""}${esc(dl(d[1]))}</button>`).join("")}<button data-act="sf_shuf" aria-pressed="${!!FL.ui.shuf}" class="${FL.ui.shuf?"on":""}">🔀 ${T("Trộn","Shuffle","Mélanger")}</button></div>
  <div class="row"><button class="pri" data-act="sf_imp">＋ ${T("Nhập / Dán","Import / Paste","Importer / Coller")}</button><button data-act="sf_new">${T("Thẻ mới","New card","Nouvelle carte")}</button><button data-act="sf_exp">⤓ ${T("Xuất JSON","Export JSON","Exporter JSON")}</button><button data-act="sf_impf">⤒ ${T("Nhập JSON","Import JSON","Importer JSON")}</button><input type="file" id="sffile" accept="application/json,.json" hidden></div>
  <div id="sfstats"></div><div id="sfstudy" aria-live="polite"></div><h3${NT}>${esc(L3("Danh sách thẻ","Card list","Liste des cartes"))}</h3><div id="sflist"></div></div>`;
  drawTags();refresh()};
 /* ---- speech: fr-FR ---- */
-function say(t){t=sayTxt(t);if(!t)return;try{stopSpeak()}catch(e){}
- if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="fr-FR";u.rate=.9;const v=speechSynthesis.getVoices().filter(x=>/^fr[-_]FR/i.test(x.lang)).concat(speechSynthesis.getVoices().filter(x=>/^fr/i.test(x.lang)))[0];if(v)u.voice=v;speechSynthesis.speak(u)}else speak(t,.9)}
+const say=t=>window.afSay&&afSay(sayTxt(t));
 /* ---- import / paste ---- */
 let IR=[];
 function splitEx(b){let x="";b=String(b||"").trim();
