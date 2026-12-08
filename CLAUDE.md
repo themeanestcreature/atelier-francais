@@ -67,3 +67,14 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
 ## Vercel (Root Directory = app/)
 - `app/` is self-contained: bg/, fonts/, st/, lib/{ac-st.js,bt-sprite.jpg,st,pt,bg} are copies of the artifact's files at the same
   relative paths index.html uses. When adding an asset to the artifact, copy it into app/ too (check: serve app/ and look for 404s).
+
+## Neural TTS (vocab, flashcards, quotes, examples)
+- Engine `window.afSay(text)` in app/index.html (block before the Smart Flashcards one). Order: memory cache (voice|rate|pitch|text) →
+  local Edge proxy `scripts/edge_tts_server.py` (needs `pip install edge-tts`; serves app/ and `/tts` on http://localhost:8787, disk cache
+  `.tts-cache/`) → optional pre-generated pack `window.AF_TTSPACK[hsh(text)]` (data URLs, none yet) → deepest local fr-FR male voice (pitch .82, rate 1.08).
+- Browsers cannot call Edge TTS directly and claude.ai's artifact CSP blocks outside fetches, so INSIDE the artifact it always uses the
+  fallback voice; the Neural voice only works when the app is opened from the local server. Settings persist in localStorage `af-tts` {v,spd,url}.
+- Voices: Henri fr-FR-HenriNeural (-14Hz,+10%, default), Rémy fr-FR-RemyMultilingualNeural (-10Hz,+8%), Antoine fr-CA-AntoineNeural (-12Hz,+10%).
+  Speed toggle 0.85×/1.0× multiplies the rate. Voice bar + toggle are injected next to every `[data-act=say|fcsay]` button (MutationObserver) and in the flashcards tab.
+- Not touched: uploaded/recorded audio, Music tab (`msay`, player), Listening/Thi dialogues, dictation games, Minou chat.
+- QA: `qa/tts-qa.cjs` (run the server with `--mock` on :8787 and `python3 -m http.server 8777` in app/).
