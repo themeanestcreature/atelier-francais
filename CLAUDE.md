@@ -39,3 +39,7 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
 - Removed for good: "Xem gì" (decouvrir), "Nguồn học" (ressources), the cat photo album (only Minou's `PH.face` stays).
 - New UI strings must use `L3(vi,en,fr)` + `data-notr`, or the word-by-word translator mangles them.
 - QA: `qa/gemini-qa.cjs` and `qa/gemini-flow-qa.cjs` (mock Gemini; serve `qa/gem/` = copy of app/index.html + lib/).
+
+## Vercel (Root Directory = app/)
+- `app/` is self-contained: bg/, fonts/, st/, lib/{ac-st.js,bt-sprite.jpg,st,pt,bg} are copies of the artifact's files at the same
+  relative paths index.html uses. When adding an asset to the artifact, copy it into app/ too (check: serve app/ and look for 404s).
