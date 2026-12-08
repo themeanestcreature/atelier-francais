@@ -49,6 +49,16 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
   `qa/gemini-mp3-qa.cjs <file.mp3>` (serves app/; model list, 404 fallback, MP3 playback, one-request analysis),
   `qa/gemini-fallback-qa.cjs` (503/429 → next Flash model, indicator).
 
+## Salon (localStorage, no claude.ai login)
+- All Salon data (posts, likes, nested comments `re`, translations `tr{vi,en}` + `sl{w,vi,en,fr}`) lives in localStorage `af-salon-v1`
+  (`SD`); `SEED` is a built-in bank of 20 French posts (em/Minou, jinwoo_à_paris, Margaux Noire + 4 more NPCs), `RB` canned replies.
+- Daily batch `npcBatch()`: ONE Gemini request → JSON array of 2-3 posts, once per calendar day (`SD.meta.day`); the "New posts" button
+  forces another batch (25 s cooldown). Any failure → unused bank items (`seedPick`).
+- User post → `botComments` (1 request, 1-2 comments 1-2 s apart). User comment → `botReply` (1 request, the post's NPC, nested under
+  the comment). AI comments carry `ai:1` and never trigger anything (loop-safe); canned reply if the request fails.
+- `safeJSON()` strips ```json fences before JSON.parse (used by `gemJSON`). Salon strings use `L3()` + `data-notr`; French words/examples carry `lang="fr"`.
+- Avatars/stickers come from `acU(name)` (`lib/st/<name>.png` or `AC_ST`), `aria-hidden`, hidden on mobile.
+
 ## Size settings (Settings → Size / Kích cỡ)
 - `SET.sz={fs,bz,el,bw,rd}` (percent, default 100 via `SZDEF`) → CSS vars --fs (text), --bz (button zoom), --elz (sticker scale/zoom),
   --bw (border width), --rd (corner radius). All `font-size:Npx`, `font:… Npx`, `border*:Npx` and `border-radius:…px` in index.html are
