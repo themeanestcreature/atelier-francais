@@ -10,7 +10,7 @@ Answer the owner in Vietnamese when they write in Vietnamese.
 - Stickers are decoration: `aria-hidden`, `pointer-events:none`, never over text; hide side decor on mobile.
 - Backgrounds may be the artifact's own images (`lib/bg/*.jpg`, per-tab `bg/*`) OR the seamless patterns (`lib/pt/pt-*.jpg`, tiled).
 - Keep all existing features and content (languages vi/fr/en, music, Minou chat, DELF material, Settings tab).
-- The artifact holds at most 512 files (511 used now). Add new images by replacing old ones, or as a sprite.
+- The artifact holds at most 512 files and all 512 are used. The 143 clean stickers without their own file are inlined as data URLs in `lib/ac-st.js` (window.AC_ST); `acU(name)` resolves a sticker. Add new images to that file, not as new files.
 - Run Playwright QA on desktop (1280) and mobile (390) for every preset before publishing.
 
 ## Pipeline (scripts/)

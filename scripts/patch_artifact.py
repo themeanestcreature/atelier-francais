@@ -70,6 +70,14 @@ ed('SET.bg[p.t][p.i]=[v,(SET.bg[p.t][p.i]||old||[])[1]||"c"];}',
 ed('function afBg(){const t=curTab(),i=BGP[t]?1:0,',
    'function afBg(){const t=curTab(),i=(t in BGP)?(BGP[t]?1:0):(document.documentElement.dataset.theme==="dark"?1:0),')
 
+# 6) all clean stickers: the ones without their own file are inlined in lib/ac-st.js (artifact file cap is 512)
+ed('<div id="toast" role="status"></div>', '<div id="toast" role="status"></div>\n<script>window.acU=n=>(window.AC_ST&&window.AC_ST[n])||"lib/st/"+n+".png"</script><script src="lib/ac-st.js"></script>')
+L = 'v.startsWith("lib:")?`lib/st/${v.slice(4)}.png`'
+ed('(window.AFU[v.slice(2)]||""):' + L, '(window.AFU[v.slice(2)]||""):v.startsWith("lib:")?acU(v.slice(4))')
+ed('?(AFU[v.slice(2)]||""):' + L, '?(AFU[v.slice(2)]||""):v.startsWith("lib:")?acU(v.slice(4))')
+ed('return s.el?`lib/st/${s.el}.png`:""', 'return s.el?acU(s.el):""')
+ed('<img src="lib/st/${n}.png"', '<img src="${acU(n)}"')
+
 s2 = s
 for e in E: s2 = s2.replace(e["old_text"], e["new_text"], 1)
 s2 = s2.replace("\nSET_THEME_MIGRATE:;", "")
