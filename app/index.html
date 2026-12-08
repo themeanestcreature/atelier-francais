@@ -663,11 +663,29 @@ function decor(){
  $("#flyers").innerHTML=`<div class="fl fl1">${BFLY("#f7a6c3","#fbd3e0")}</div><div class="fl fl2">${BFLY("#d9b4f0","#f0def9")}</div><div class="fl fl3">${BFLY("#fbd77a","#fdeab2")}</div>`;
 }
 /* ---------- capability helpers ---------- */
-/* ---------- Gemini (Google AI Studio key, gemini-3.5-flash-lite) ----------
+/* ---------- Gemini (Google AI Studio key, newest Flash model the key can use) ----------
+ Model không gắn cứng: khi lưu/thử key, Atelier gọi GET v1beta/models?key=… để lấy đúng các model Flash có generateContent
+ trên key này, tự chọn model mới nhất (lưu ở localStorage af-gemini-model). Gặp 404 thì tự tải lại danh sách và thử lại.
  Mọi chỗ gọi AI (ask, CL.sample) đi qua GEMS. Key nằm trong localStorage của trình duyệt này.
  Trên claude.ai trang bị chặn kết nối ra ngoài: khi đó, hoặc khi chưa có key, dùng trợ lý của Claude nếu có. */
-const GEMK="af-gemini-key",GEM_URL="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:";
-const gemKey=()=>{try{return localStorage.getItem(GEMK)||""}catch(e){return""}};
+const GEMK="af-gemini-key",GEMM="af-gemini-model",GEML="af-gemini-models",GEM_BASE="https://generativelanguage.googleapis.com/v1beta/";
+const lsg=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},lss=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+const gemKey=()=>lsg(GEMK),gemModel=()=>lsg(GEMM);
+const gemModels=()=>{try{const L=JSON.parse(lsg(GEML)||"[]");return Array.isArray(L)?L.filter(x=>x&&x.id):[]}catch(e){return[]}};
+/* xếp hạng: số phiên bản cao trước, bản chính thức trước bản preview/exp, cùng phiên bản thì flash-lite trước (hạn mức miễn phí rộng hơn) */
+const gemRank=id=>{const m=String(id).match(/gemini-(\d+(?:\.\d+)?)/);return[m?parseFloat(m[1]):0,/preview|exp/i.test(id)?0:1,/lite/i.test(id)?1:0]};
+const gemCmp=(a,b)=>{const x=gemRank(a.id),y=gemRank(b.id);for(let i=0;i<3;i++)if(x[i]!==y[i])return y[i]-x[i];return b.id.localeCompare(a.id)};
+async function gemErrOf(r){let m="";try{const j=await r.json();m=(j.error&&j.error.message)||""}catch(e){}m=m||("HTTP "+r.status);
+ return{code:r.status===429?"rate_limited":(r.status===400&&/api key/i.test(m))||r.status===401||r.status===403?"bad_key":"gem",status:r.status,message:m}}
+/* liệt kê model Flash dùng được generateContent trên key này; keep=true giữ model đang chọn nếu vẫn còn */
+async function gemListModels(key,keep){key=key||gemKey();if(!key)throw{code:"no_key"};const all=[];let tok="";
+ for(let p=0;p<10;p++){let r;try{r=await fetch(GEM_BASE+"models?pageSize=1000"+(tok?"&pageToken="+encodeURIComponent(tok):"")+"&key="+encodeURIComponent(key))}catch(e){throw{code:"network"}}
+  if(!r.ok)throw await gemErrOf(r);const j=await r.json();all.push(...(j.models||[]));tok=j.nextPageToken||"";if(!tok)break}
+ const L=all.filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>({id:String(m.name||"").replace(/^models\//,""),out:+m.outputTokenLimit||8192,dn:m.displayName||""}))
+  .filter(m=>/^gemini-.*flash/i.test(m.id)&&!/tts|image|live|audio|embed|computer|robotics/i.test(m.id)).sort(gemCmp);
+ lss(GEML,JSON.stringify(L));const cur=gemModel();
+ if(!L.length)lss(GEMM,"");else if(!keep||!L.some(m=>m.id===cur)){lss(GEMM,L[0].id);lss(GEMM+"-man","")}
+ return L}
 const blob64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>no(r.error);r.readAsDataURL(b)});
 async function gemParts(text,blobs){const p=[];for(const b of blobs||[])p.push({inlineData:{mimeType:b.type||"image/png",data:await blob64(b)}});p.push({text:String(text||"")});return p}
 async function gemContents(input,o){if(typeof input==="string")return[{role:"user",parts:await gemParts(input,o.images)}];
@@ -676,11 +694,18 @@ async function gemContents(input,o){if(typeof input==="string")return[{role:"use
   if(out.length&&out[out.length-1].role===role)out[out.length-1].parts.push(...parts);else out.push({role,parts})}
  while(out.length&&out[0].role!=="user")out.shift();return out}
 const gemText=j=>((j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
-async function gemFetch(input,o,json){o=o||{};const key=gemKey();if(!key)throw{code:"no_key"};
- const gc={temperature:o.temperature!=null?o.temperature:json?.4:.9};if(json)gc.responseMimeType="application/json";if(o.modelTier!=="complex")gc.thinkingConfig={thinkingBudget:0};
+async function gemFetch(input,o,json,tried){tried=tried||[];o=o||{};const key=gemKey();if(!key)throw{code:"no_key"};
+ let model=gemModel();if(!model){await gemListModels(key,true);model=gemModel()}
+ if(!model)throw{code:"gem",message:L3("Key này không có model Gemini Flash nào hỗ trợ generateContent.","This key has no Gemini Flash model that supports generateContent.","Cette clé n’a aucun modèle Gemini Flash compatible generateContent.")};
+ const gc={temperature:o.temperature!=null?o.temperature:json?.4:.9};if(json)gc.responseMimeType="application/json";
+ if(o.maxTokens){const mi=gemModels().find(m=>m.id===model);gc.maxOutputTokens=Math.min(o.maxTokens,(mi&&mi.out)||8192)}
  const body={contents:await gemContents(input,o),generationConfig:gc},stream=!!o.onText&&!json;let r;
- try{r=await fetch(GEM_URL+(stream?"streamGenerateContent?alt=sse":"generateContent"),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)})}catch(e){throw{code:"network"}}
- if(!r.ok){let m="";try{const j=await r.json();m=(j.error&&j.error.message)||""}catch(e){}throw{code:r.status===429?"rate_limited":(r.status===400&&/api key/i.test(m))||r.status===401||r.status===403?"bad_key":"gem",message:m}}
+ try{r=await fetch(GEM_BASE+"models/"+encodeURIComponent(model)+":"+(stream?"streamGenerateContent?alt=sse":"generateContent"),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)})}catch(e){throw{code:"network"}}
+ if(!r.ok){const er=await gemErrOf(r);er.model=model;
+  /* model đã bị gỡ hoặc key không dùng được: tải lại danh sách, đổi sang model mới nhất còn lại, thử lại một lần */
+  if((r.status===404||(r.status===400&&/model/i.test(er.message)&&!/api key/i.test(er.message)))&&tried.length<4){tried=tried.concat(model);let L=[];try{L=await gemListModels(key,false)}catch(e){}
+   const nx=L.find(m=>!tried.includes(m.id));if(nx){lss(GEMM,nx.id);return gemFetch(input,o,json,tried)}}
+  throw er}
  let text="";
  if(stream){const rd=r.body.getReader(),dec=new TextDecoder();let buf="";for(;;){const x=await rd.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});let i;
   while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;try{text+=gemText(JSON.parse(ln.slice(5)));o.onText({text})}catch(e){}}}}
@@ -692,20 +717,22 @@ const GEMS=async function(input,o){o=o||{};try{return{text:await gemFetch(input,
 GEMS.json=async function(p,o){o=o||{};try{return gemJSON(await gemFetch(p,o,true))}catch(e){if(useClaude(e))return CL.csample.json(p,o);throw e}};
 GEMS.limits=async()=>({images:true});
 CL.sample=GEMS;CL.lim={images:true};
-window.afGem={key:gemKey,fetch:gemFetch,json:gemJSON};
+window.afGem={key:gemKey,fetch:gemFetch,json:gemJSON,model:gemModel,models:gemModels,list:gemListModels};
 /* hộp nhập key */
 const L3=(vi,en,fr)=>({vi,en,fr})[window.AFLANG||"en"]||en;
 function gemModal(open){let m=document.getElementById("gemm");
  if(!m){m=document.createElement("div");m.id="gemm";m.className="gmodal";m.setAttribute("data-notr","");m.hidden=true;document.body.appendChild(m);
-  m.addEventListener("click",e=>{if(e.target===m)gemModal(false)});m.addEventListener("keydown",e=>{if(e.key==="Escape")gemModal(false)})}
+  m.addEventListener("click",e=>{if(e.target===m)gemModal(false)});m.addEventListener("change",e=>{if(e.target.id==="gemmod"&&e.target.value){lss(GEMM,e.target.value);lss(GEMM+"-man","1");const o=document.getElementById("gemmsg");if(o)o.textContent=L3("Đã chọn ","Selected ","Choisi : ")+e.target.value}});m.addEventListener("keydown",e=>{if(e.key==="Escape")gemModal(false)})}
  if(!open){m.hidden=true;return}
  const k=gemKey(),mask=k?k.slice(0,6)+"…"+k.slice(-4):"";
  m.innerHTML=`<div class="gbox" role="dialog" aria-modal="true" aria-labelledby="gemt"><div class="row" style="margin:0"><h3 id="gemt" style="margin:0">${L3("Kết nối Gemini","Connect Gemini","Connecter Gemini")}</h3><span class="sp"></span><button class="ghost" data-act="gemx" aria-label="${L3("Đóng","Close","Fermer")}">✕</button></div>
- <p class="mu" style="font-size:14px">${L3("Minou, trợ lý nhạc và mọi phần chấm bài dùng Google Gemini (gemini-3.5-flash-lite, gói miễn phí). Lấy key miễn phí ở","Minou, the music assistant and all marking use Google Gemini (gemini-3.5-flash-lite, free tier). Get a free key at","Minou, l’assistant musique et les corrections utilisent Google Gemini (gemini-3.5-flash-lite, offre gratuite). Clé gratuite sur")} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>${L3(", rồi dán vào đây. Key chỉ lưu trong trình duyệt này."," and paste it here. The key stays in this browser only.",", puis collez-la ici. La clé reste dans ce navigateur.")}</p>
+ <p class="mu" style="font-size:14px">${L3("Minou, trợ lý nhạc và mọi phần chấm bài dùng Google Gemini (model Flash mới nhất mà key của bạn dùng được, gói miễn phí). Lấy key miễn phí ở","Minou, the music assistant and all marking use Google Gemini (the newest Flash model your key can use, free tier). Get a free key at","Minou, l’assistant musique et les corrections utilisent Google Gemini (le modèle Flash le plus récent accessible avec votre clé, offre gratuite). Clé gratuite sur")} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>${L3(", rồi dán vào đây. Key chỉ lưu trong trình duyệt này."," and paste it here. The key stays in this browser only.",", puis collez-la ici. La clé reste dans ce navigateur.")}</p>
  ${k?`<p style="margin:6px 0">${L3("Đang dùng key","Using key","Clé utilisée")} <b>${esc(mask)}</b></p>`:""}
  <label for="gemk" style="font-size:14px;font-weight:700">${L3("API key","API key","Clé API")}</label><input type="password" id="gemk" autocomplete="off" spellcheck="false" placeholder="AIza…" style="width:100%;margin:6px 0">
  <div class="row"><button class="pri" data-act="gemsave">${L3("Lưu key","Save key","Enregistrer")}</button><button class="ghost" data-act="gemtest" ${k?"":"disabled"}>${L3("Thử kết nối","Test connection","Tester")}</button>${k?`<button class="ghost" data-act="gemdel">${L3("Xoá key","Remove key","Supprimer la clé")}</button>`:""}</div>
- <p id="gemmsg" class="mu" role="status" style="font-size:14px;min-height:20px"></p>
+ ${k?(()=>{const L=gemModels(),cur=gemModel();return`<div style="margin:10px 0 4px"><label for="gemmod" style="font-size:14px;font-weight:700">${L3("Model","Model","Modèle")}</label> <span class="mu" style="font-size:12.5px">${L3("(lấy từ chính key của bạn, tự chọn bản Flash mới nhất)","(listed from your own key, newest Flash picked automatically)","(liste lue sur votre clé, Flash le plus récent choisi automatiquement)")}</span>
+ <div class="row" style="margin:4px 0"><select id="gemmod" style="flex:1;min-width:0">${L.length?L.map(m=>`<option value="${esc(m.id)}" ${m.id===cur?"selected":""}>${esc(m.id)}</option>`).join(""):`<option value="">${L3("Bấm « Thử kết nối » để tải danh sách","Tap “Test connection” to load the list","Touchez « Tester » pour charger la liste")}</option>`}</select><button class="ghost" data-act="gemtest">${L3("Tải lại","Refresh","Actualiser")}</button></div></div>`})():""}
+ <p id="gemmsg" class="mu" role="status" aria-live="polite" style="font-size:14px;min-height:20px;white-space:pre-wrap;overflow-wrap:anywhere"></p>
  <p class="mu" style="font-size:12.5px">${L3("Trên claude.ai, trang bị chặn gọi ra ngoài nên Gemini không chạy được ở đó; khi ấy Atelier dùng trợ lý của Claude. Mở bản Atelier trong repo GitHub (index.html trong thư mục app) để dùng Gemini.","On claude.ai the page cannot call outside services, so Gemini can’t run there and Atelier uses Claude’s helper instead. Open the Atelier copy from the GitHub repo (app/index.html) to use Gemini.","Sur claude.ai la page ne peut pas appeler de service externe : Atelier y utilise l’assistant de Claude. Ouvrez la copie du dépôt GitHub (app/index.html) pour utiliser Gemini.")}</p></div>`;
  m.hidden=false;setTimeout(()=>{const i=document.getElementById("gemk");if(i)i.focus()},30)}
 window.gemModal=gemModal;
@@ -735,7 +762,7 @@ async function ask(prompt,opts){
  if(!CL.sample)throw {code:"no_key"};
  opts=Object.assign({},opts||{});const nl=opts.noLang;delete opts.noLang;
  return CL.sample.json(nl?prompt:prompt+LNOTE(),Object.assign({modelTier:"default"},opts))}
-function askErr(e){if(e&&e.code==="no_key")return L3("Chưa có API key Gemini. Bấm ✦ Gemini trên đầu trang để dán key miễn phí từ Google AI Studio.","No Gemini API key yet. Tap ✦ Gemini at the top to paste a free Google AI Studio key.","Pas encore de clé Gemini. Touchez ✦ Gemini en haut pour coller une clé gratuite de Google AI Studio.");if(e&&e.code==="bad_key")return L3("API key Gemini không đúng hoặc đã bị tắt. Bấm ✦ Gemini để dán lại.","The Gemini API key is wrong or disabled. Tap ✦ Gemini to paste it again.","La clé Gemini est invalide ou désactivée. Touchez ✦ Gemini pour la recoller.");if(e&&e.code==="network")return L3("Không kết nối được Gemini. Kiểm tra mạng, hoặc mở bản Atelier ngoài claude.ai.","Can’t reach Gemini. Check the connection, or open Atelier outside claude.ai.","Gemini injoignable. Vérifiez la connexion ou ouvrez Atelier hors de claude.ai.");if(e&&e.code==="rate_limited")return L3("Gói miễn phí của Gemini đang hết lượt trong phút này, đợi một chút rồi thử lại nhé.","Gemini’s free tier is out of requests for this minute, wait a moment and retry.","Quota gratuit de Gemini atteint pour cette minute, réessayez dans un instant.");if(e&&e.code==="empty")return L3("Gemini không trả lời câu này, thử lại hoặc hỏi cách khác nhé.","Gemini returned nothing, try again or rephrase.","Gemini n’a rien répondu, réessayez autrement.");if(e&&e.code==="bad_json")return L3("Gemini trả về dữ liệu chưa đúng, bấm thử lại nhé.","Gemini returned malformed data, try again.","Réponse de Gemini mal formée, réessayez.");if(e&&e.code==="gem")return "Gemini: "+(e.message||"lỗi");return e&&e.code==="not_granted"?"Bạn chưa cho phép trang này hỏi Claude. Mở menu Permissions của trang để bật.":e&&e.code==="rate_limited"?"Hỏi hơi nhiều rồi, đợi một chút nhé.":(e&&e.message)||"Không gọi được trợ lý lúc này."}
+function askErr(e){if(e&&e.code==="no_key")return L3("Chưa có API key Gemini. Bấm ✦ Gemini trên đầu trang để dán key miễn phí từ Google AI Studio.","No Gemini API key yet. Tap ✦ Gemini at the top to paste a free Google AI Studio key.","Pas encore de clé Gemini. Touchez ✦ Gemini en haut pour coller une clé gratuite de Google AI Studio.");const gx=e&&e.message?"\n"+(e.model?"["+e.model+"] ":"")+e.message:"";if(e&&e.code==="bad_key")return L3("API key Gemini không đúng hoặc đã bị tắt. Bấm ✦ Gemini để dán lại.","The Gemini API key is wrong or disabled. Tap ✦ Gemini to paste it again.","La clé Gemini est invalide ou désactivée. Touchez ✦ Gemini pour la recoller.")+gx;if(e&&e.code==="network")return L3("Không kết nối được Gemini. Kiểm tra mạng, hoặc mở bản Atelier ngoài claude.ai.","Can’t reach Gemini. Check the connection, or open Atelier outside claude.ai.","Gemini injoignable. Vérifiez la connexion ou ouvrez Atelier hors de claude.ai.");if(e&&e.code==="rate_limited")return L3("Gói miễn phí của Gemini đang hết lượt trong phút này, đợi một chút rồi thử lại nhé.","Gemini’s free tier is out of requests for this minute, wait a moment and retry.","Quota gratuit de Gemini atteint pour cette minute, réessayez dans un instant.")+gx;if(e&&e.code==="empty")return L3("Gemini không trả lời câu này, thử lại hoặc hỏi cách khác nhé.","Gemini returned nothing, try again or rephrase.","Gemini n’a rien répondu, réessayez autrement.");if(e&&e.code==="bad_json")return L3("Gemini trả về dữ liệu chưa đúng, bấm thử lại nhé.","Gemini returned malformed data, try again.","Réponse de Gemini mal formée, réessayez.");if(e&&e.code==="gem")return "Gemini"+(e.model?" ("+e.model+")":"")+(e.status?" · "+e.status:"")+": "+(e.message||"lỗi");return e&&e.code==="not_granted"?"Bạn chưa cho phép trang này hỏi Claude. Mở menu Permissions của trang để bật.":e&&e.code==="rate_limited"?"Hỏi hơi nhiều rồi, đợi một chút nhé.":(e&&e.message)||"Không gọi được trợ lý lúc này."}
 /* ---------- answer checking ---------- */
 const nrm=s=>String(s).toLowerCase().replace(/[’‘`´]/g,"'").replace(/\(e\)/g,"").replace(/\s+/g," ").replace(/[.!?]+$/,"").trim();
 const noacc=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"");
@@ -1910,9 +1937,12 @@ initCaps();dskInit();
 .sug>div{padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper)}
 .sug b{display:block}.sug .chipl{margin:6px 4px 0 0;font-size:12.5px;padding:2px 10px}
 @media(max-width:640px){#mini{right:calc(168px + env(safe-area-inset-right,0px))}}
+#mp{display:none}#mp.bar{display:block;position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:19;width:min(440px,calc(100vw - 200px - env(safe-area-inset-right,0px)));height:44px;border-radius:999px;box-shadow:0 8px 22px var(--shadow);background:var(--paper)}
+@media(max-width:640px){#mp.bar{width:calc(100vw - 192px)}}
+body.mpbar #v{padding-bottom:76px}
 </style>
 <div id="mini" hidden aria-label="Đang phát"><button class="md" data-act="mtab" aria-label="Mở trang nhạc"><span class="vinyl" id="miniV"><span class="vlab"></span></span></button><button class="mt" data-act="mtab"><b id="miniT"></b><span id="miniA"></span></button><button data-act="mplay" id="miniP" aria-label="Phát hoặc dừng">▶</button><button data-act="mnext" aria-label="Bài tiếp">⏭</button></div>
-<audio id="mp" preload="metadata"></audio>
+<audio id="mp" preload="metadata" controls aria-label="Trình phát nhạc"></audio>
 <input type="file" id="mfile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden><input type="file" id="mdir" webkitdirectory directory multiple hidden>
 <script>
 {
@@ -1937,13 +1967,13 @@ async function mLoad(){try{MS.db=await idb();const all=await tx("songs","readonl
 /* Lời bài hát: chị tự dán. Hỗ trợ cả định dạng .lrc [mm:ss.xx] */
 function parseLyr(txt){const lines=[],ts=[];String(txt||"").split(/\r?\n/).forEach(l=>{const m=[...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],t=l.replace(/\[[^\]]*\]/g,"").trim();if(!t&&!m.length)return;if(m.length)m.forEach(x=>{lines.push(t);ts.push(+x[1]*60+ +x[2])});else{lines.push(t);ts.push(null)}});if(ts.every(x=>x!=null)){const ix=lines.map((_,i)=>i).sort((a,b)=>ts[a]-ts[b]);return{lines:ix.map(i=>lines[i]),ts:ix.map(i=>ts[i])}}return{lines,ts:lines.map(()=>null)}}
 function curLine(s){if(!s||!s.ts||!s.ts.some(x=>x!=null))return -1;let k=-1;s.ts.forEach((t,i)=>{if(t!=null&&t<=au.currentTime+.15)k=i});return k}
-function mAdd(files){const NEW=[],add=[...files].filter(f=>/^audio\//.test(f.type)||/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name));if(!add.length)return toast("Chọn file âm thanh (mp3, m4a, wav…)");add.forEach(f=>{const nm=window.afCleanName?afCleanName(f.name):null,base=f.name.replace(/\.[^.]+$/,""),p=base.split(/\s+[-–]\s+/),s={id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:nm?nm.title:(p[1]||p[0]).trim(),artist:nm?nm.artist:p[1]?p[0].trim():"",blob:f,lines:[],ts:[],el:elPick()};MS.songs.push(s);MS.order.push(s.id);putSong(s);NEW.push(s)});putOrder();try{window.afOnAdd&&afOnAdd(NEW)}catch(e){}toast("Đã thêm "+add.length+" bài");if(MS.cur==null)mPick(MS.order[0],false);vMus()}
+function mAdd(files){const NEW=[],add=[...files].filter(f=>/^audio\//.test(f.type)||/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name));if(!add.length)return toast("Chọn file âm thanh (mp3, m4a, wav…)");add.forEach(f=>{const nm=window.afCleanName?afCleanName(f.name):null,base=f.name.replace(/\.[^.]+$/,""),p=base.split(/\s+[-–]\s+/),s={id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:nm?nm.title:(p[1]||p[0]).trim(),artist:nm?nm.artist:p[1]?p[0].trim():"",blob:f,lines:[],ts:[],el:elPick()};MS.songs.push(s);MS.order.push(s.id);putSong(s);NEW.push(s)});putOrder();try{window.afOnAdd&&afOnAdd(NEW)}catch(e){}toast("Đã thêm "+add.length+" bài");mPick(NEW[0].id,true);vMus()}
 function mPick(id,play){const s=byId(id);if(!s)return;MS.cur=id;MS.sync=false;try{if(MS.url)URL.revokeObjectURL(MS.url)}catch(e){}if(s.blob){MS.url=URL.createObjectURL(s.blob);au.src=MS.url}else if(s.aid){MS.url=null;au.src="/_blob/"+s.aid}else{au.removeAttribute("src");MS.url=null;mUI();if(tab==="musique")vMus();if(play!==false)toast("File nhạc của bài này chỉ có trên máy đã thêm nó. Bấm ＋ Thêm bài và chọn lại file, Atelier tự ghép với lời đã lưu.");return}if(play!==false)au.play().catch(()=>toast("Bấm ▶ để phát"));mUI();if(tab==="musique")vMus()}
 function mStep(d){const o=viewOrder().filter(s=>s.blob||s.aid);if(!o.length)return;let i=o.findIndex(s=>s.id===MS.cur);if(MS.shuf&&o.length>1){let j;do j=Math.random()*o.length|0;while(j===i);i=j}else{i+=d;if(i>=o.length){if(MS.rep==="off"){au.pause();return}i=0}if(i<0)i=o.length-1}mPick(o[i].id)}
 au.addEventListener("ended",()=>{if(MS.cur){MS.plays[MS.cur]=(MS.plays[MS.cur]||0)+1;putOrder()}if(MS.rep==="one"){au.currentTime=0;au.play().catch(()=>{});mUI();return}mStep(1)});
 au.addEventListener("play",()=>{mUI();try{bumpDay()}catch(e){}});au.addEventListener("pause",mUI);
 au.addEventListener("timeupdate",()=>{const sk=q("#mseek");if(sk&&!sk.matches(":active")){sk.max=au.duration||0;sk.value=au.currentTime}const tt=q("#mtt");if(tt)tt.textContent=fmt(au.currentTime)+" / "+fmt(au.duration);const s=byId(MS.cur),k=curLine(s),box=q("#mlyr");if(box&&box.dataset.k!=String(k)){box.dataset.k=k;box.querySelectorAll("p[data-i]").forEach(p=>{const i=+p.dataset.i;p.className=i===k?"now":i<k?"past":""});const el=box.querySelector("p.now");if(el)box.scrollTop=el.offsetTop-box.clientHeight/2+el.clientHeight/2}});
-function mUI(){const s=byId(MS.cur),on=!au.paused&&!!s,m=q("#mini");if(m){m.hidden=!s||tab==="musique";if(s){q("#miniT").textContent=s.title;q("#miniA").textContent=s.artist||"Atelier · musique";q("#miniP").textContent=on?"⏸":"▶";q("#miniV").classList.toggle("on",on)}}const v=q("#vinyl");if(v)v.classList.toggle("on",on);const a=q("#arm");if(a)a.classList.toggle("on",on);const pb=q("#mpb");if(pb)pb.textContent=on?"⏸ Dừng":"▶ Phát"}
+function mUI(){const s=byId(MS.cur),on=!au.paused&&!!s,m=q("#mini");if(m){m.hidden=!s||tab==="musique";if(s){q("#miniT").textContent=s.title;q("#miniA").textContent=s.artist||"Atelier · musique";q("#miniP").textContent=on?"⏸":"▶";q("#miniV").classList.toggle("on",on)}}const bv=!!s&&tab==="musique"&&!!au.getAttribute("src");au.classList.toggle("bar",bv);document.body.classList.toggle("mpbar",bv);const v=q("#vinyl");if(v)v.classList.toggle("on",on);const a=q("#arm");if(a)a.classList.toggle("on",on);const pb=q("#mpb");if(pb)pb.textContent=on?"⏸ Dừng":"▶ Phát"}
 const lyrHTML=s=>!s?"":!s.lines.length?'<p class="mu" style="opacity:1;cursor:default;font-weight:400">Chưa có lời. Bấm « Sửa lời » và dán lời bài hát vào (copy từ Genius, Spotify hoặc file .lrc). Lời chỉ lưu trong trình duyệt của chị.</p>':s.lines.map((l,i)=>`<p data-i="${i}" data-act="mline" lang="fr">${esc(l)||"♪"}<button data-act="mexp" data-i="${i}" aria-label="Hỏi Minou câu này">?</button>${window.afTrLine?afTrLine(s,i):""}</p>`).join("");
 
 /* ---- xem danh sách theo nhóm ---- */
@@ -2497,7 +2527,7 @@ async function upAudio(){return;/* không tải file nhạc lên đâu cả */if
  try{const r=await ASSETS.upload(s.blob,{type:"video/mp4"});s.aid=r.id;M().putSong(s)}catch(e){s.upFail=(e&&e.code)||"err";if(e&&(e.code==="rate_limited"||e.code==="quota_or_state"))break}}}finally{UPB=false}if(curTab()==="musique")M().vMus()}
 const nk=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"");
 /* file mới trùng tên với bài đã lưu (chưa có file) thì ghép vào bài đó */
-function pairNew(list){const MS=M().MS;list.forEach(n=>{const o=MS.songs.find(x=>x!==n&&!x.blob&&nk(x.title)&&nk(x.title)===nk(n.title));if(!o)return;o.blob=n.blob;if(!o.artist)o.artist=n.artist;MS.songs=MS.songs.filter(x=>x!==n);MS.order=MS.order.filter(x=>x!==n.id);try{M().delSong&&M().delSong(n.id)}catch(e){}M().putSong(o);toast("Đã ghép file với lời đã lưu: "+o.title)})}
+function pairNew(list){const MS=M().MS;list.forEach(n=>{const o=MS.songs.find(x=>x!==n&&!x.blob&&nk(x.title)&&nk(x.title)===nk(n.title));if(!o)return;o.blob=n.blob;if(!o.artist)o.artist=n.artist;MS.songs=MS.songs.filter(x=>x!==n);MS.order=MS.order.filter(x=>x!==n.id);if(MS.cur===n.id)MS.cur=o.id;try{M().delSong&&M().delSong(n.id)}catch(e){}M().putSong(o);toast("Đã ghép file với lời đã lưu: "+o.title)})}
 async function pullSongs(){for(let i=0;i<40&&!songCol();i++)await new Promise(r=>setTimeout(r,500));const c=songCol();if(!c)return;
  let docs=[];try{const q=await c.get();docs=q.docs.filter(d=>/^song_/.test(d.id)).map(d=>d.data())}catch(e){return}
  const MS=M().MS;let ch=0;
@@ -2509,7 +2539,13 @@ async function pullSongs(){for(let i=0;i<40&&!songCol();i++)await new Promise(r=
  if(ch){M().putOrder&&M().putOrder();if(curTab()==="musique")M().vMus()}upAudio()}
 const tx0=s=>{try{M().putLocal&&M().putLocal(s)}catch(e){}};
 setTimeout(pullSongs,1500);
-window.afOnAdd=async function(list){for(const s of list){if(s.blob){const t=await id3(s.blob);if(t.title)s.title=t.title;if(t.artist)s.artist=t.artist;if(t.genre)s.genre=G3(t.genre);s.g3=1;M().putSong(s)}}pairNew(list);upAudio();if(curTab()==="musique")M().vMus()};
+window.afOnAdd=async function(list){for(const s of list){if(s.blob){const t=await id3(s.blob);if(t.title)s.title=t.title;if(t.artist)s.artist=t.artist;if(t.genre)s.genre=G3(t.genre);s.g3=1;M().putSong(s)}}pairNew(list);upAudio();if(curTab()==="musique")M().vMus();
+ /* tự nghe, chép lời, dịch và rút kiến thức cho mọi bài mới chưa có lời */
+ const MS=M().MS,todo=list.filter(s=>s.blob&&MS.songs.includes(s)&&!(s.lines&&s.lines.length));if(!todo.length)return;
+ if(!window.afGem.key()){toast(L3("Bấm ✦ Gemini để dán API key, Atelier sẽ tự chép lời và dịch bài vừa thêm.","Tap ✦ Gemini to add an API key and Atelier will transcribe and translate new songs automatically.","Touchez ✦ Gemini pour ajouter une clé : Atelier transcrira et traduira les nouvelles chansons."));return}
+ todo.forEach(s=>{if(!AQ.includes(s))AQ.push(s)});drainAQ()};
+const AQ=[];let AQB=false;
+async function drainAQ(){if(AQB)return;AQB=true;try{while(AQ.length){while(AGB)await new Promise(r=>setTimeout(r,800));const s=AQ.shift();if(M().MS.songs.includes(s)&&!(s.lines&&s.lines.length))await hearOne(s)}}finally{AQB=false}}
 let TRM="vi";try{TRM=localStorage.getItem("af-trm")||"vi"}catch(e){}
 window.afTrLine=(s,i)=>{const a=s&&s.an&&s.an.tr&&s.an.tr[i];if(!a||TRM==="off")return"";const ln=String((s.lines||[])[i]||"");return(a.fr&&nk(a.fr)!==nk(ln)?`<span class="tfr" lang="fr">${esc(a.fr)}</span>`:"")+(TRM!=="en"&&a.vi?`<span class="tvi">${esc(a.vi)}</span>`:"")+(TRM!=="vi"&&a.en?`<span class="ten">${esc(a.en)}</span>`:"")};
 const grList=()=>GR.map(t=>t.id+": "+t.fr+" ("+t.vi+")").join("\n");
@@ -2537,8 +2573,43 @@ Return only JSON: {"lang":"two-letter code of the main language","lines":[{"t":s
  const L=(j&&Array.isArray(j.lines)?j.lines:[]).filter(x=>x&&String(x.text||"").trim());if(!L.length)throw{message:"Gemini chưa nghe ra lời bài này. Dán lời vào giúp nhé."};
  s.lines=L.map(x=>String(x.text).trim());const ts=L.map(x=>typeof x.t==="number"&&isFinite(x.t)?x.t:null);s.ts=ts.every(x=>x!=null)?ts:s.lines.map(()=>null);
  if(/^[a-z]{2}$/.test(j.lang||""))s.lang=j.lang;M().putSong(s)}
+/* MỘT request: gửi file (base64 inlineData) cho model Gemini đang dùng để (a) chép lời, (b) dịch từng dòng fr/vi/en, (c) rút từ lóng, cấu trúc… */
+async function hearAll(s,prog){if(!s.blob)throw{message:"Chọn lại file nhạc của bài này trước (nút « Chọn file nhạc »)."};
+ if(s.blob.size>14*1048576)throw{message:L3("File lớn hơn 14 MB nên không gửi thẳng cho Gemini được (giới hạn 20 MB mỗi request sau khi mã hoá base64). Dán lời vào giúp nhé.","The file is over 14 MB, too big to send inline to Gemini (20 MB per request after base64). Paste the lyrics instead.","Fichier de plus de 14 Mo, trop gros pour Gemini en ligne (20 Mo par requête après base64). Collez les paroles.")};
+ if(!window.afGem.key())throw{code:"no_key"};
+ prog&&prog(L3("Gemini đang nghe, chép lời, dịch và tìm từ lóng… (một bài mất khoảng 20–60 giây)","Gemini is listening, transcribing, translating and finding slang… (about 20–60 s per song)","Gemini écoute, transcrit, traduit et repère l’argot… (20 à 60 s par chanson)"));
+ const mt=/mpeg|mp3/i.test(s.blob.type)||(!s.blob.type&&/\.mp3$/i.test(s.blob.name||""))?"audio/mp3":(s.blob.type||"audio/mp3");
+ const j=window.afGem.json(await window.afGem.fetch(`You are helping a Vietnamese learner of French (B1→B2). Listen to the attached song${s.title?` (file title: "${s.title}"${s.artist?", artist: "+s.artist:""})`:""} and do ALL of the following in this one answer.
+(a) Transcribe the full sung lyrics exactly as sung, in the original language, one sung line per item, in order, including every repeated chorus. No section labels like [Chorus]; skip instrumental parts.
+(b) For EVERY line give natural translations in French, Vietnamese and English (copy the line unchanged for the language it is already in; keep the slang meaning, not word for word).
+(c) Extract learning material in Vietnamese explanations, using the French version of the lyrics.
+
+Grammar topics in Atelier (id: name):
+${grList()}
+
+Return exactly one JSON object and nothing else:
+{"lang":"two-letter code of the main sung language","title":"song title if you are sure, else empty","artist":"artist if sure, else empty","genre":"genre if sure, else empty","tom_tat":"2-3 câu tiếng Việt: bài hát nói về gì",
+"lines":[{"t":start time in seconds (number),"text":"original lyric line","fr":"French","vi":"Vietnamese","en":"English"}],
+"tu_long":[{"fr":"slang, verlan or contraction really present in the lyrics","vi":"nghĩa và sắc thái","vd":"a NEW example sentence"}],
+"tu_vung":[{"fr":"B1-B2 word or phrase, dictionary form","vi":"nghĩa","vd":"NEW example"}],
+"cau_truc":[{"mau":"grammar structure / pattern","vi":"giải thích ngắn","vd":"NEW example","gr":"closest topic id from the list or empty","bt":{"cau":"NEW exercise sentence with ___ gap","dap_an":"answer; several separated by |"}}],
+"nghe":[line numbers (1-based) good for dictation, 5-14 words],
+"viet":[{"de":"short French writing prompt inspired by the song (80-150 words)","vi":"gợi ý tiếng Việt","tu":["3-5 words or structures from the song to use"]}],
+"beaux":[{"fr":"beautiful, vivid or hard-to-translate word or phrase","vi":"nghĩa và sắc thái","vd":"NEW example"}],
+"salon":[{"fr":"one short friendly French sentence sharing something learned from the song","vi":"dịch tiếng Việt"}]}
+"tu_vung" 8-12 items, "cau_truc" 3-5, "nghe" 4-6, "viet" 1-2, "beaux" 2-5, "salon" 1-2. Examples and exercises are new sentences, never copied lyrics.`,{images:[new Blob([s.blob],{type:mt})],temperature:.2,maxTokens:65536},true));
+ const L=(j&&Array.isArray(j.lines)?j.lines:[]).filter(x=>x&&String(x.text||"").trim());if(!L.length)throw{message:L3("Gemini chưa nghe ra lời bài này. Dán lời vào giúp nhé.","Gemini couldn’t make out the lyrics. Paste them instead.","Gemini n’a pas reconnu les paroles. Collez-les.")};
+ s.lines=L.map(x=>String(x.text).trim());const ts=L.map(x=>typeof x.t==="number"&&isFinite(x.t)?x.t:null);s.ts=ts.every(x=>x!=null)?ts:s.lines.map(()=>null);
+ if(/^[a-z]{2}$/.test(j.lang||""))s.lang=j.lang;if(j.title&&j.title.length<120&&!/^\s*$/.test(j.title))s.title=j.title;if(j.artist&&j.artist.length<120&&!s.artist)s.artist=j.artist;if(!s.genre&&j.genre&&j.genre.length<40)s.genre=j.genre;
+ const tr=L.map(x=>({fr:String(x.fr||""),vi:String(x.vi||""),en:String(x.en||"")})),A=k=>Array.isArray(j[k])?j[k]:[];
+ const an={tom_tat:j.tom_tat||"",tr,tu_long:A("tu_long"),tu_vung:A("tu_vung"),cau_truc:A("cau_truc"),nghe:A("nghe"),viet:A("viet"),beaux:A("beaux"),salon:A("salon"),at:Date.now()};
+ if(!an.tu_vung.length&&!an.cau_truc.length||tr.some(x=>!x.vi&&!x.en)){an.part=true;s.an=an;M().putSong(s);return false}
+ an.put=distribute(s,an);s.an=an;delete s.anErr;M().putSong(s);save();return true}
 async function hearOne(s){AGB=true;AGP="Gemini đang nghe bài hát…";delete s.anErr;M().vMus();const pg=t=>{AGP=t;const m=document.getElementById("agmsg");if(m)m.textContent=t};
- try{await hear(s,pg);AGB=false;await runOne(s);return}catch(e){s.anErr=askErr(e);M().putSong(s);toast(s.anErr)}AGB=false;AGP="";if(curTab()==="musique")M().vMus()}
+ try{let done=false;
+  try{done=await hearAll(s,pg)}catch(e){if(!(e&&(e.code==="bad_json"||e.code==="empty")))throw e;pg("Câu trả lời gộp chưa đọc được, chuyển sang nghe rồi dịch riêng…");await hear(s,pg)}
+  if(done){toast("Xong: "+s.title);AGB=false;AGP="";if(curTab()==="musique")M().vMus();return}
+  AGB=false;await runOne(s);return}catch(e){s.anErr=askErr(e);M().putSong(s);toast(s.anErr)}AGB=false;AGP="";if(curTab()==="musique")M().vMus()}
 function agRes(s){const a=s.an;return`<div class="trbar" role="group" aria-label="Hiện bản dịch">${[["off","Chỉ tiếng Pháp"],["vi","+ Việt"],["en","+ Anh"],["both","+ Việt + Anh"]].map(x=>`<button data-act="agtr" data-m="${x[0]}" class="${TRM===x[0]?"on":""}" aria-pressed="${TRM===x[0]}">${x[1]}</button>`).join("")}</div>
  ${a.tom_tat?`<p style="margin:4px 0">${esc(a.tom_tat)}</p>`:""}
  <details open><summary>Từ lóng (${(a.tu_long||[]).length})</summary><ul>${(a.tu_long||[]).map(x=>`<li><b lang="fr">${esc(x.fr)}</b>: ${esc(x.vi)}${x.vd?` <i class="mu" lang="fr">${esc(x.vd)}</i>`:""}</li>`).join("")||"<li class='mu'>Không có</li>"}</ul></details>
@@ -2750,9 +2821,11 @@ Object.assign(ACT,{
  agears:()=>{const s=M().byId(M().MS.cur);if(s&&!AGB)hearOne(s)},
  agnew:()=>{if(AGB)return;const t=($("#agnt")||{}).value||"",a=($("#agna")||{}).value||"",l=($("#agnl")||{}).value||"";if(!l.trim())return toast("Dán lời vào trước nhé");const MS=M().MS,r=M().parseLyr(l),s={id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:t.trim()||String(r.lines[0]||"Bài mới").slice(0,60),artist:a.trim(),lines:r.lines,ts:r.ts,blob:null};MS.songs.push(s);MS.order.push(s.id);MS.cur=s.id;M().putSong(s);M().putOrder&&M().putOrder();runOne(s)},
  gem:()=>gemModal(true),gemx:()=>gemModal(false),
- gemsave:()=>{const v=(($("#gemk")||{}).value||"").trim();if(!v)return toast(L3("Dán key vào ô trước nhé","Paste the key first","Collez d’abord la clé"));try{localStorage.setItem(GEMK,v)}catch(e){return toast("Trình duyệt không cho lưu key")}gemModal(true);ACT.gemtest()},
- gemdel:()=>{try{localStorage.removeItem(GEMK)}catch(e){}gemModal(true);toast(L3("Đã xoá key","Key removed","Clé supprimée"))},
- gemtest:async()=>{const o=$("#gemmsg");if(o)o.textContent=L3("Đang thử…","Testing…","Test…");try{const t=await gemFetch("Reply with the single word: oui",{},false);if(o)o.textContent=L3("Kết nối được ✓ Gemini trả lời: ","Connected ✓ Gemini replied: ","Connecté ✓ Gemini a répondu : ")+t.trim().slice(0,40)}catch(e){if(o)o.textContent=askErr(e)}},
+ gemsave:()=>{const v=(($("#gemk")||{}).value||"").trim();if(!v)return toast(L3("Dán key vào ô trước nhé","Paste the key first","Collez d’abord la clé"));try{localStorage.setItem(GEMK,v)}catch(e){return toast("Trình duyệt không cho lưu key")}lss(GEMM,"");lss(GEML,"");lss(GEMM+"-man","");gemModal(true);ACT.gemtest()},
+ gemdel:()=>{try{localStorage.removeItem(GEMK)}catch(e){}lss(GEMM,"");lss(GEML,"");lss(GEMM+"-man","");gemModal(true);toast(L3("Đã xoá key","Key removed","Clé supprimée"))},
+ gemtest:async()=>{let o=$("#gemmsg");const say=t=>{o=$("#gemmsg");if(o)o.textContent=t};say(L3("Đang lấy danh sách model của key…","Listing the models on your key…","Lecture des modèles de votre clé…"));
+  try{const L=await gemListModels(gemKey(),lsg(GEMM+"-man")==="1");gemModal(true);say(L3("Đang thử ","Testing ","Test de ")+gemModel()+"…");
+   const t=await gemFetch("Reply with the single word: oui",{},false);say(L3("Kết nối được ✓ ","Connected ✓ ","Connecté ✓ ")+gemModel()+" · "+L.length+L3(" model Flash trên key này. Gemini trả lời: "," Flash models on this key. Gemini replied: "," modèles Flash sur cette clé. Gemini a répondu : ")+t.trim().slice(0,40))}catch(e){gemModal(true);say("⚠︎ "+askErr(e))}},
  agall:async()=>{if(AGB)return;const L=M().MS.songs.filter(x=>x.lines&&x.lines.length&&(!x.an||x.an.part));for(const s of L){await runOne(s)}},
  agtr:t=>{TRM=t.dataset.m;try{localStorage.setItem("af-trm",TRM)}catch(e){}M().vMus()},
  aggr:t=>{try{GS.open=t.dataset.id}catch(e){}show("grammaire")},

@@ -29,8 +29,13 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
 ## AI: Google Gemini (since 2026-12)
 - `app/index.html` is the source of truth (same file is published to the artifact; `artifact/index.html` mirrors it).
   `scripts/gemini_update.py` was a one-off transform of the pre-Gemini HTML; for new changes edit `app/index.html` directly.
-- Minou chat, music assistant and all marking call Gemini REST: `gemini-3.5-flash-lite` at generativelanguage.googleapis.com,
-  key from localStorage `af-gemini-key` (header ✦ Gemini button opens the key modal). `CL.sample = GEMS`.
+- Minou chat, music assistant and all marking call Gemini REST at generativelanguage.googleapis.com, key from localStorage
+  `af-gemini-key` (header ✦ Gemini button opens the key modal). `CL.sample = GEMS`. No hardcoded model: save/test calls
+  `GET v1beta/models?key=…`, keeps Flash models with generateContent (list in `af-gemini-models`), auto-picks the newest
+  (`af-gemini-model`; the modal dropdown overrides it). A 404 refreshes the list and falls through to the next model.
+  Never send thinkingConfig/thinkingBudget. Errors show the full Gemini `error.message` (askErr).
+- Uploading audio plays it at once (blob URL in `#mp`, a native `<audio controls>` bar on the Music tab) and queues
+  `hearAll`: ONE request with the file as base64 inlineData → lyrics + fr/vi/en per line + slang/structures → `distribute`.
 - claude.ai's artifact CSP blocks outside fetches, so inside the artifact it falls back to Claude's helper (`CL.csample`)
   on `no_key`/`network`. Gemini only really runs when app/index.html is opened outside claude.ai.
 - Music: MP3s are NEVER stored (no IndexedDB blob, no asset upload). User picks files/folder each visit; lyrics,
@@ -38,7 +43,8 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
   "♪ From your music" shelf in Grammar, Practice, Listening, Write, Salon; beaux mots go to the "Trong nhạc" group.
 - Removed for good: "Xem gì" (decouvrir), "Nguồn học" (ressources), the cat photo album (only Minou's `PH.face` stays).
 - New UI strings must use `L3(vi,en,fr)` + `data-notr`, or the word-by-word translator mangles them.
-- QA: `qa/gemini-qa.cjs` and `qa/gemini-flow-qa.cjs` (mock Gemini; serve `qa/gem/` = copy of app/index.html + lib/).
+- QA: `qa/gemini-qa.cjs` and `qa/gemini-flow-qa.cjs` (mock Gemini; serve `qa/gem/` = copy of app/index.html + lib/),
+  `qa/gemini-mp3-qa.cjs <file.mp3>` (serves app/; model list, 404 fallback, MP3 playback, one-request analysis).
 
 ## Vercel (Root Directory = app/)
 - `app/` is self-contained: bg/, fonts/, st/, lib/{ac-st.js,bt-sprite.jpg,st,pt,bg} are copies of the artifact's files at the same

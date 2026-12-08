@@ -10,6 +10,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     let gemCalls = 0;
     await p.route('https://generativelanguage.googleapis.com/**', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-3.5-flash-lite', outputTokenLimit: 65536, supportedGenerationMethods: ['generateContent'] }] }) });
       gemCalls++; const body = JSON.parse(route.request().postData() || '{}');
       const key = route.request().headers()['x-goog-api-key'];
       const txt = JSON.stringify(body).includes('application/json') ? '{"dich":[{"n":1,"fr":"Bonjour","vi":"Xin chào","en":"Hello"}]}' : 'Bonjour ! (mock ' + key + ')';

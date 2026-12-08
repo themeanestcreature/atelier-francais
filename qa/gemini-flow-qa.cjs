@@ -16,6 +16,7 @@ const EXTRACT = { title: 'Ma go', artist: 'Test', lang: 'fr', genre: 'R&B', tom_
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => localStorage.setItem('af-gemini-key', 'TESTKEY'));
   await p.route('https://generativelanguage.googleapis.com/**', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-3.5-flash-lite', outputTokenLimit: 65536, supportedGenerationMethods: ['generateContent'] }] }) });
     const body = route.request().postData() || '';
     let out;
     if (body.includes('dich')) out = { dich: LYR.map((l, i) => ({ n: i + 1, fr: l, vi: 'VI ' + (i + 1), en: 'EN ' + (i + 1) })) };
