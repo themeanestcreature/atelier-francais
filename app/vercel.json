@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/tts.py": { "maxDuration": 30 },
+    "api/sync.py": { "maxDuration": 15 }
+  }
+}

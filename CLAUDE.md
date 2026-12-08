@@ -69,12 +69,25 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
   relative paths index.html uses. When adding an asset to the artifact, copy it into app/ too (check: serve app/ and look for 404s).
 
 ## Neural TTS (vocab, flashcards, quotes, examples)
-- Engine `window.afSay(text)` in app/index.html (block before the Smart Flashcards one). Order: memory cache (voice|rate|pitch|text) →
-  local Edge proxy `scripts/edge_tts_server.py` (needs `pip install edge-tts`; serves app/ and `/tts` on http://localhost:8787, disk cache
-  `.tts-cache/`) → optional pre-generated pack `window.AF_TTSPACK[hsh(text)]` (data URLs, none yet) → deepest local fr-FR male voice (pitch .82, rate 1.08).
-- Browsers cannot call Edge TTS directly and claude.ai's artifact CSP blocks outside fetches, so INSIDE the artifact it always uses the
-  fallback voice; the Neural voice only works when the app is opened from the local server. Settings persist in localStorage `af-tts` {v,spd,url}.
+- Engine `window.afSay(text)` in app/index.html (block before the Smart Flashcards one). Order: memory cache → browser Cache API (`af-tts-v1`) →
+  `/api/tts` on the same origin (Vercel Python function `app/api/tts.py`, edge-tts, no key) → optional pre-generated pack `window.AF_TTSPACK[hsh(text)]`
+  (none) → deepest local fr-FR male voice (pitch .82, rate 1.08). One shared `<audio>` unlocked by the first tap (iOS Safari).
+- INSIDE claude.ai the artifact CSP blocks fetches, so it uses the fallback voice there; Vercel or `python3 scripts/edge_tts_server.py` (localhost:8787) get the neural voices.
+  Settings persist in localStorage `af-tts` {v,spd,url}. `/api/tts` responses are immutable (CDN + browser cached).
 - Voices: Henri fr-FR-HenriNeural (-14Hz,+10%, default), Rémy fr-FR-RemyMultilingualNeural (-10Hz,+8%), Antoine fr-CA-AntoineNeural (-12Hz,+10%).
   Speed toggle 0.85×/1.0× multiplies the rate. Voice bar + toggle are injected next to every `[data-act=say|fcsay]` button (MutationObserver) and in the flashcards tab.
 - Not touched: uploaded/recorded audio, Music tab (`msay`, player), Listening/Thi dialogues, dictation games, Minou chat.
-- QA: `qa/tts-qa.cjs` (run the server with `--mock` on :8787 and `python3 -m http.server 8777` in app/).
+- AF_TTS_MOCK=1 returns a test tone (QA); AF_TTS_PROXY only for sandboxes that force an HTTP proxy.
+
+## Smart Flashcards + cloud sync (Vercel)
+- Tab `flash` (block "Smart Flashcards"): decks Grammar Concepts (from GR + CORE glossary), Music Vocab (built ONLY from analysed songs: `S.mzc`, `S.mus`,
+  with the matching lyric line), Lesson Vocab (FC), Custom (localStorage `af-flash-v1`). `distribute()` is wrapped, so a finished Gemini analysis adds Music Vocab cards.
+- Cloud sync (block "Cloud sync"): `/api/sync` (`app/api/sync.py`, Upstash REST; env `UPSTASH_REDIS_REST_URL/TOKEN` or `KV_REST_API_URL/TOKEN`, optional `SYNC_SALT`).
+  Passcode in the ☁ header button (localStorage `af-sync`, base hashes `af-sync-base`). Items: `c:` custom cards, `s:` statuses, `p:` prefs (voice, speed, theme, sizes),
+  `m:` songs (title, artist, lines, ts, an: never audio). Diff vs last-synced hash, newest `ts` wins per item (Lua merge), tombstones for deletes, poll ~30 s.
+  Remote songs are applied via `applySong` → `distribute` so Music Vocab fills on every device. Gemini key is NOT synced.
+- Songs & lyrics manager: modal from Flashcards (`mm_open`): paste lyrics (.lrc ok) → saved to AFM.MS → `afRunOne` (Gemini) → Music Vocab.
+- Files: app/api/{tts,sync}.py, app/requirements.txt, app/vercel.json, scripts/edge_tts_server.py (local runner of the same functions), docs/CLOUD.md (setup steps).
+- Keep regexes iOS-safe (no lookbehind in new code), inputs ≥16px on touch, buttons ≥44px on `pointer:coarse`.
+- QA: `python3 qa/upstash_mock.py 8790 &` (fakeredis with real Lua) + `UPSTASH_REDIS_REST_URL=http://127.0.0.1:8790 UPSTASH_REDIS_REST_TOKEN=testtoken python3 scripts/edge_tts_server.py --mock &`
+  + `(cd app && python3 -m http.server 8777 &)`, then `node qa/sync-qa.cjs`, `node qa/tts-qa.cjs`.
