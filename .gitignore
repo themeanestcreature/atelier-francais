@@ -3,3 +3,5 @@ dist/
 artifact/serve/
 artifact/index.orig.html
 *.log
+*.zip
+*.bundle
