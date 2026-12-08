@@ -32,7 +32,9 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
 - Minou chat, music assistant and all marking call Gemini REST at generativelanguage.googleapis.com, key from localStorage
   `af-gemini-key` (header ✦ Gemini button opens the key modal). `CL.sample = GEMS`. No hardcoded model: save/test calls
   `GET v1beta/models?key=…`, keeps Flash models with generateContent (list in `af-gemini-models`), auto-picks the newest
-  (`af-gemini-model`; the modal dropdown overrides it). A 404 refreshes the list and falls through to the next model.
+  (`af-gemini-model`; the modal dropdown overrides it). A 404 refreshes the list and falls through to the next model;
+  503/429 retry the same request on the next Flash model in the stored list, and the one that answers becomes active
+  (label on the header ✦ Gemini button via `gemInd()`; desktop only). If all are busy, the original model is restored.
   Never send thinkingConfig/thinkingBudget. Errors show the full Gemini `error.message` (askErr).
 - Uploading audio plays it at once (blob URL in `#mp`, a native `<audio controls>` bar on the Music tab) and queues
   `hearAll`: ONE request with the file as base64 inlineData → lyrics + fr/vi/en per line + slang/structures → `distribute`.
@@ -44,7 +46,8 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
 - Removed for good: "Xem gì" (decouvrir), "Nguồn học" (ressources), the cat photo album (only Minou's `PH.face` stays).
 - New UI strings must use `L3(vi,en,fr)` + `data-notr`, or the word-by-word translator mangles them.
 - QA: `qa/gemini-qa.cjs` and `qa/gemini-flow-qa.cjs` (mock Gemini; serve `qa/gem/` = copy of app/index.html + lib/),
-  `qa/gemini-mp3-qa.cjs <file.mp3>` (serves app/; model list, 404 fallback, MP3 playback, one-request analysis).
+  `qa/gemini-mp3-qa.cjs <file.mp3>` (serves app/; model list, 404 fallback, MP3 playback, one-request analysis),
+  `qa/gemini-fallback-qa.cjs` (503/429 → next Flash model, indicator).
 
 ## Vercel (Root Directory = app/)
 - `app/` is self-contained: bg/, fonts/, st/, lib/{ac-st.js,bt-sprite.jpg,st,pt,bg} are copies of the artifact's files at the same

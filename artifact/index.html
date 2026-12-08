@@ -685,7 +685,7 @@ async function gemListModels(key,keep){key=key||gemKey();if(!key)throw{code:"no_
   .filter(m=>/^gemini-.*flash/i.test(m.id)&&!/tts|image|live|audio|embed|computer|robotics/i.test(m.id)).sort(gemCmp);
  lss(GEML,JSON.stringify(L));const cur=gemModel();
  if(!L.length)lss(GEMM,"");else if(!keep||!L.some(m=>m.id===cur)){lss(GEMM,L[0].id);lss(GEMM+"-man","")}
- return L}
+ try{gemInd()}catch(e){}return L}
 const blob64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>no(r.error);r.readAsDataURL(b)});
 async function gemParts(text,blobs){const p=[];for(const b of blobs||[])p.push({inlineData:{mimeType:b.type||"image/png",data:await blob64(b)}});p.push({text:String(text||"")});return p}
 async function gemContents(input,o){if(typeof input==="string")return[{role:"user",parts:await gemParts(input,o.images)}];
@@ -694,7 +694,17 @@ async function gemContents(input,o){if(typeof input==="string")return[{role:"use
   if(out.length&&out[out.length-1].role===role)out[out.length-1].parts.push(...parts);else out.push({role,parts})}
  while(out.length&&out[0].role!=="user")out.shift();return out}
 const gemText=j=>((j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
-async function gemFetch(input,o,json,tried){tried=tried||[];o=o||{};const key=gemKey();if(!key)throw{code:"no_key"};
+/* chỉ báo model đang dùng: nhãn nhỏ trên nút ✦ Gemini ở đầu trang + ô chọn trong hộp key */
+const gemShort=id=>String(id||"").replace(/^gemini-/,"").replace(/-preview.*$/," preview").replace(/-/g," ");
+function gemInd(){const id=gemModel(),b=document.querySelector(".gembtn");if(b){let s=b.querySelector(".gemind");if(!s){s=document.createElement("small");s.className="gemind";s.setAttribute("data-notr","");b.appendChild(s)}
+ s.textContent=id?gemShort(id):"";const t="Gemini"+(id?" · "+id:"")+" · API key";b.title=t;b.setAttribute("aria-label",t)}
+ const sel=document.getElementById("gemmod");if(sel&&id&&[...sel.options].some(x=>x.value===id))sel.value=id}
+window.gemInd=gemInd;setTimeout(gemInd,0);
+/* lỗi tạm thời (503 quá tải, 429 hết lượt): thử lại cùng request với model Flash kế tiếp trong danh sách đã lấy */
+const gemBusy=s=>s===503||s===429;
+async function gemFetch(input,o,json,tried){const top=!tried;tried=tried||[];o=o||{};const key=gemKey();if(!key)throw{code:"no_key"};
+ if(top){const start=gemModel();try{const t=await gemFetch(input,o,json,[]);if(gemModel()!==start){gemInd();try{toast(L3("Gemini ","Gemini ","Gemini ")+gemShort(start)+L3(" không trả lời được, đã chuyển sang "," was unavailable, switched to "," était indisponible, passage à ")+gemModel())}catch(e){}}return t}
+  catch(e){if(e&&gemBusy(e.status)&&start){lss(GEMM,start)}gemInd();throw e}}
  let model=gemModel();if(!model){await gemListModels(key,true);model=gemModel()}
  if(!model)throw{code:"gem",message:L3("Key này không có model Gemini Flash nào hỗ trợ generateContent.","This key has no Gemini Flash model that supports generateContent.","Cette clé n’a aucun modèle Gemini Flash compatible generateContent.")};
  const gc={temperature:o.temperature!=null?o.temperature:json?.4:.9};if(json)gc.responseMimeType="application/json";
@@ -705,6 +715,11 @@ async function gemFetch(input,o,json,tried){tried=tried||[];o=o||{};const key=ge
   /* model đã bị gỡ hoặc key không dùng được: tải lại danh sách, đổi sang model mới nhất còn lại, thử lại một lần */
   if((r.status===404||(r.status===400&&/model/i.test(er.message)&&!/api key/i.test(er.message)))&&tried.length<4){tried=tried.concat(model);let L=[];try{L=await gemListModels(key,false)}catch(e){}
    const nx=L.find(m=>!tried.includes(m.id));if(nx){lss(GEMM,nx.id);return gemFetch(input,o,json,tried)}}
+  /* 503/429: đi lần lượt qua các model Flash còn lại (danh sách đã xếp mới → cũ), không tải lại danh sách */
+  if(gemBusy(r.status)){tried=tried.concat(model);let L=gemModels();if(!L.length){try{L=await gemListModels(key,true)}catch(e){}}
+   const i=L.findIndex(m=>m.id===model),nx=L.slice(i+1).concat(L.slice(0,i+1)).find(m=>!tried.includes(m.id));
+   if(nx){lss(GEMM,nx.id);return gemFetch(input,o,json,tried)}
+   if(tried.length>1)er.message+=L3(" · Đã thử: "," · Tried: "," · Essayés : ")+tried.join(", ")}
   throw er}
  let text="";
  if(stream){const rd=r.body.getReader(),dec=new TextDecoder();let buf="";for(;;){const x=await rd.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});let i;
@@ -722,7 +737,7 @@ window.afGem={key:gemKey,fetch:gemFetch,json:gemJSON,model:gemModel,models:gemMo
 const L3=(vi,en,fr)=>({vi,en,fr})[window.AFLANG||"en"]||en;
 function gemModal(open){let m=document.getElementById("gemm");
  if(!m){m=document.createElement("div");m.id="gemm";m.className="gmodal";m.setAttribute("data-notr","");m.hidden=true;document.body.appendChild(m);
-  m.addEventListener("click",e=>{if(e.target===m)gemModal(false)});m.addEventListener("change",e=>{if(e.target.id==="gemmod"&&e.target.value){lss(GEMM,e.target.value);lss(GEMM+"-man","1");const o=document.getElementById("gemmsg");if(o)o.textContent=L3("Đã chọn ","Selected ","Choisi : ")+e.target.value}});m.addEventListener("keydown",e=>{if(e.key==="Escape")gemModal(false)})}
+  m.addEventListener("click",e=>{if(e.target===m)gemModal(false)});m.addEventListener("change",e=>{if(e.target.id==="gemmod"&&e.target.value){lss(GEMM,e.target.value);lss(GEMM+"-man","1");gemInd();const o=document.getElementById("gemmsg");if(o)o.textContent=L3("Đã chọn ","Selected ","Choisi : ")+e.target.value}});m.addEventListener("keydown",e=>{if(e.key==="Escape")gemModal(false)})}
  if(!open){m.hidden=true;return}
  const k=gemKey(),mask=k?k.slice(0,6)+"…"+k.slice(-4):"";
  m.innerHTML=`<div class="gbox" role="dialog" aria-modal="true" aria-labelledby="gemt"><div class="row" style="margin:0"><h3 id="gemt" style="margin:0">${L3("Kết nối Gemini","Connect Gemini","Connecter Gemini")}</h3><span class="sp"></span><button class="ghost" data-act="gemx" aria-label="${L3("Đóng","Close","Fermer")}">✕</button></div>
@@ -1937,6 +1952,7 @@ initCaps();dskInit();
 .sug>div{padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper)}
 .sug b{display:block}.sug .chipl{margin:6px 4px 0 0;font-size:12.5px;padding:2px 10px}
 @media(max-width:640px){#mini{right:calc(168px + env(safe-area-inset-right,0px))}}
+.gembtn .gemind{margin-left:6px;font-size:11.5px;font-weight:600;opacity:.8;white-space:nowrap}.gembtn .gemind:empty{display:none}@media(max-width:640px){.gembtn .gemind{display:none}}
 #mp{display:none}#mp.bar{display:block;position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:19;width:min(440px,calc(100vw - 200px - env(safe-area-inset-right,0px)));height:44px;border-radius:999px;box-shadow:0 8px 22px var(--shadow);background:var(--paper)}
 @media(max-width:640px){#mp.bar{width:calc(100vw - 192px)}}
 body.mpbar #v{padding-bottom:76px}
