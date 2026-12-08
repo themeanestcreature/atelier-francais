@@ -1,0 +1,232 @@
+{
+ "palette-01.jpg": [
+  "#E9D1D0",
+  "#A26F70",
+  "#C0BCA8",
+  "#919181",
+  "#3B3E40",
+  "#ABB7B4",
+  "#F6F3E6",
+  "#B69592"
+ ],
+ "palette-02.jpg": [
+  "#FFFDF1",
+  "#DEEBEA",
+  "#A49F99",
+  "#FAEDD4",
+  "#FFFEF4",
+  "#FEFDF2",
+  "#FFFDF0",
+  "#FFFEF1"
+ ],
+ "palette-03.jpg": [
+  "#8C7A84",
+  "#C9B5BE",
+  "#E4D9DF",
+  "#181320",
+  "#645762",
+  "#07070F",
+  "#AF99A2",
+  "#3D353F"
+ ],
+ "palette-04.jpg": [
+  "#FFFDF0",
+  "#F2DCD8",
+  "#A98E8A",
+  "#FCF7E0",
+  "#FFFEF3",
+  "#FEFDF0",
+  "#FEFEF0",
+  "#FFFDEA"
+ ],
+ "palette-05.jpg": [
+  "#F5F1E6",
+  "#3F2622",
+  "#F3CED7",
+  "#A28B8A",
+  "#F6F1E6",
+  "#F8F4E9",
+  "#F4F1E6",
+  "#3A211E"
+ ],
+ "palette-06.jpg": [
+  "#F8E4E5",
+  "#872741",
+  "#E2ADB4",
+  "#AE5E72",
+  "#471830",
+  "#CC97A2",
+  "#EECDD0",
+  "#631A34"
+ ],
+ "palette-07.jpg": [
+  "#CED7E4",
+  "#E1C9C4",
+  "#F5EEDF",
+  "#A58EA0",
+  "#885E74",
+  "#EAE5DC",
+  "#C8C2CA",
+  "#E5DBD5"
+ ],
+ "palette-08.jpg": [
+  "#B1AEAA",
+  "#3E3F43",
+  "#BBB6B0",
+  "#DFE0E5",
+  "#9DA5A9",
+  "#78716E",
+  "#5B272D",
+  "#1C1E20"
+ ],
+ "palette-09.jpg": [
+  "#F5EEE4",
+  "#CCC1B5",
+  "#94755D",
+  "#F1E4DA",
+  "#F6F0E6",
+  "#F5EEE5",
+  "#F4EEE4",
+  "#F6EEE4"
+ ],
+ "palette-10.jpg": [
+  "#DDB0A9",
+  "#F3CEC3",
+  "#B48E86",
+  "#CEABA5",
+  "#7B4D38",
+  "#C2907D",
+  "#A47764",
+  "#E4BEB7"
+ ],
+ "palette-11.jpg": [
+  "#BDB4A9",
+  "#625E5D",
+  "#B96659",
+  "#DCAE9A",
+  "#E3C39A",
+  "#EFDCBF",
+  "#CC9378",
+  "#9B8774"
+ ],
+ "palette-12.jpg": [
+  "#D7C1CD",
+  "#847F78",
+  "#271F19",
+  "#ACA6C0",
+  "#A2938E",
+  "#6A4F49",
+  "#DEDAD3",
+  "#C5AB82"
+ ],
+ "palette-13.jpg": [
+  "#1D2C12",
+  "#A2A7CA",
+  "#EBE58B",
+  "#788FA2",
+  "#D85E8B",
+  "#355636",
+  "#E2BDEE",
+  "#697371"
+ ],
+ "palette-14.jpg": [
+  "#DDA39F",
+  "#B2696E",
+  "#CEBFB9",
+  "#C17F83",
+  "#A77B6E",
+  "#E5D2CC",
+  "#974A4B",
+  "#C69E93"
+ ],
+ "palette-15.jpg": [
+  "#D8DFBF",
+  "#99A9A4",
+  "#557C61",
+  "#CFC4C1",
+  "#A4C1D5",
+  "#B9D6D0",
+  "#889186",
+  "#C9B2BA"
+ ],
+ "palette-16.jpg": [
+  "#5B88CC",
+  "#E6AABC",
+  "#555A89",
+  "#6C142B",
+  "#547FC2",
+  "#EED1D5",
+  "#848CC0",
+  "#767DB2"
+ ],
+ "palette-17.jpg": [
+  "#A5C1BA",
+  "#8A7C64",
+  "#C8DAD3",
+  "#F0F0E4",
+  "#90A18D",
+  "#A9AC9B",
+  "#B9C5BB",
+  "#8B3C2F"
+ ],
+ "palette-18.jpg": [
+  "#CFBD89",
+  "#FDEEBB",
+  "#9CACB3",
+  "#EED69B",
+  "#AABDCD",
+  "#F7E2A6",
+  "#C9CDC5",
+  "#9A9B87"
+ ],
+ "palette-19.jpg": [
+  "#FFFFE5",
+  "#A3816C",
+  "#EEE6C8",
+  "#FAFAE0",
+  "#F9FADF",
+  "#FCFCE2",
+  "#FDFDE3",
+  "#FFFEE5"
+ ],
+ "palette-20.jpg": [
+  "#E5D4C8",
+  "#E2D9D2",
+  "#FBF8F0",
+  "#F3EADA",
+  "#838367",
+  "#D4B8A8",
+  "#C5C49E",
+  "#E5DFD9"
+ ],
+ "palette-21.jpg": [
+  "#A4BAB9",
+  "#7FA299",
+  "#BEA5A7",
+  "#D1D2CB",
+  "#CBBEB7",
+  "#DEE4DE",
+  "#59776E",
+  "#AC8D99"
+ ],
+ "palette-22.jpg": [
+  "#867B61",
+  "#979D89",
+  "#EAE4D0",
+  "#BC9498",
+  "#D6D3C8",
+  "#BBB5AB",
+  "#8F8A98",
+  "#605241"
+ ],
+ "palette-23.jpg": [
+  "#E3DBCD",
+  "#824555",
+  "#BABEB4",
+  "#9D9883",
+  "#B57689",
+  "#BAA899",
+  "#8E7A70",
+  "#5C2F37"
+ ]
+}

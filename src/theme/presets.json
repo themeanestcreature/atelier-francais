@@ -1,0 +1,29 @@
+{
+  "_doc": "Curated theme presets. Values are primitive refs (color:shade) from primitives.json. Run scripts/build_themes.py to validate WCAG AA and regenerate themes.css + presets.ts.",
+  "presets": [
+    { "id": "vanilla-rose", "name": "Vanilla Rose", "mode": "light", "source": "palette-01, 04, 09",
+      "tokens": { "bg": "cream:50", "surface": "rose:50", "surface-alt": "rose:100", "text": "cocoa:900", "text-muted": "cocoa:700",
+                  "primary": "rose:700", "on-primary": "cream:50", "accent": "rose:200", "on-accent": "cocoa:900", "border": "rose:300", "focus": "rose:700" } },
+    { "id": "mint-chocolate", "name": "Mint Chocolate", "mode": "light", "source": "palette-02, 17",
+      "tokens": { "bg": "powder:50", "surface": "cream:50", "surface-alt": "powder:100", "text": "cocoa:900", "text-muted": "cocoa:700",
+                  "primary": "cocoa:700", "on-primary": "cream:50", "accent": "sage:100", "on-accent": "cocoa:900", "border": "powder:300", "focus": "cocoa:700" } },
+    { "id": "sage-garden", "name": "Sage Garden", "mode": "light", "source": "palette-09, 20, 22",
+      "tokens": { "bg": "sage:50", "surface": "olive:50", "surface-alt": "sage:100", "text": "sage:900", "text-muted": "sage:700",
+                  "primary": "olive:700", "on-primary": "olive:50", "accent": "rose:100", "on-accent": "berry:800", "border": "sage:300", "focus": "olive:700" } },
+    { "id": "lavender-mist", "name": "Lavender Mist", "mode": "light", "source": "palette-07, 12, 21",
+      "tokens": { "bg": "lavender:50", "surface": "powder:50", "surface-alt": "lavender:100", "text": "lavender:900", "text-muted": "lavender:700",
+                  "primary": "lavender:700", "on-primary": "lavender:50", "accent": "butter:50", "on-accent": "cocoa:900", "border": "lavender:300", "focus": "lavender:700" } },
+    { "id": "cherry-planner", "name": "Cherry Planner", "mode": "light", "source": "palette-06, 16, 17",
+      "tokens": { "bg": "rose:50", "surface": "cream:50", "surface-alt": "berry:50", "text": "berry:900", "text-muted": "berry:700",
+                  "primary": "cherry:700", "on-primary": "cream:50", "accent": "berry:100", "on-accent": "berry:900", "border": "berry:300", "focus": "cherry:700" } },
+    { "id": "buttercup-sky", "name": "Buttercup Sky", "mode": "light", "source": "palette-13, 18",
+      "tokens": { "bg": "butter:50", "surface": "powder:50", "surface-alt": "powder:100", "text": "pine:900", "text-muted": "pine:700",
+                  "primary": "powder:700", "on-primary": "powder:50", "accent": "butter:100", "on-accent": "pine:900", "border": "powder:300", "focus": "powder:700" } },
+    { "id": "espresso-night", "name": "Espresso Night", "mode": "dark", "source": "palette-05, 10",
+      "tokens": { "bg": "cocoa:950", "surface": "cocoa:900", "surface-alt": "cocoa:800", "text": "cream:50", "text-muted": "cocoa:200",
+                  "primary": "rose:200", "on-primary": "cocoa:950", "accent": "butter:200", "on-accent": "cocoa:950", "border": "cocoa:600", "focus": "rose:200" } },
+    { "id": "pine-winter", "name": "Pine Winter", "mode": "dark", "source": "palette-03, 08",
+      "tokens": { "bg": "pine:900", "surface": "pine:800", "surface-alt": "pine:700", "text": "powder:50", "text-muted": "pine:100",
+                  "primary": "powder:200", "on-primary": "pine:950", "accent": "rose:200", "on-accent": "pine:950", "border": "pine:500", "focus": "powder:200" } }
+  ]
+}

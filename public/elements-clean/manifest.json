@@ -1,0 +1,343 @@
+[
+ {
+  "source": "elements-01.jpg",
+  "mode": "pattern",
+  "files": [
+   "patterns/elements-01.png"
+  ]
+ },
+ {
+  "source": "elements-02.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-02-01.png",
+   "elements-clean/elements-02-02.png",
+   "elements-clean/elements-02-03.png",
+   "elements-clean/elements-02-04.png",
+   "elements-clean/elements-02-05.png",
+   "elements-clean/elements-02-06.png",
+   "elements-clean/elements-02-07.png",
+   "elements-clean/elements-02-08.png",
+   "elements-clean/elements-02-09.png",
+   "elements-clean/elements-02-10.png",
+   "elements-clean/elements-02-11.png",
+   "elements-clean/elements-02-12.png"
+  ]
+ },
+ {
+  "source": "elements-03.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-03-01.png",
+   "elements-clean/elements-03-02.png",
+   "elements-clean/elements-03-03.png",
+   "elements-clean/elements-03-04.png",
+   "elements-clean/elements-03-05.png",
+   "elements-clean/elements-03-06.png"
+  ]
+ },
+ {
+  "source": "elements-04.jpg",
+  "mode": "single",
+  "files": [
+   "elements-clean/elements-04.png"
+  ]
+ },
+ {
+  "source": "elements-05.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-05-01.png",
+   "elements-clean/elements-05-02.png",
+   "elements-clean/elements-05-03.png",
+   "elements-clean/elements-05-04.png",
+   "elements-clean/elements-05-05.png",
+   "elements-clean/elements-05-06.png",
+   "elements-clean/elements-05-07.png",
+   "elements-clean/elements-05-08.png",
+   "elements-clean/elements-05-09.png",
+   "elements-clean/elements-05-10.png",
+   "elements-clean/elements-05-11.png",
+   "elements-clean/elements-05-12.png",
+   "elements-clean/elements-05-13.png",
+   "elements-clean/elements-05-14.png",
+   "elements-clean/elements-05-15.png"
+  ]
+ },
+ {
+  "source": "elements-06.jpg",
+  "mode": "pattern",
+  "files": [
+   "patterns/elements-06.png"
+  ]
+ },
+ {
+  "source": "elements-07.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-07-01.png",
+   "elements-clean/elements-07-02.png",
+   "elements-clean/elements-07-03.png",
+   "elements-clean/elements-07-04.png",
+   "elements-clean/elements-07-05.png",
+   "elements-clean/elements-07-06.png",
+   "elements-clean/elements-07-07.png",
+   "elements-clean/elements-07-08.png",
+   "elements-clean/elements-07-09.png",
+   "elements-clean/elements-07-10.png",
+   "elements-clean/elements-07-11.png",
+   "elements-clean/elements-07-12.png",
+   "elements-clean/elements-07-13.png",
+   "elements-clean/elements-07-14.png",
+   "elements-clean/elements-07-15.png",
+   "elements-clean/elements-07-16.png",
+   "elements-clean/elements-07-17.png",
+   "elements-clean/elements-07-18.png",
+   "elements-clean/elements-07-19.png",
+   "elements-clean/elements-07-20.png",
+   "elements-clean/elements-07-21.png",
+   "elements-clean/elements-07-22.png",
+   "elements-clean/elements-07-23.png",
+   "elements-clean/elements-07-24.png",
+   "elements-clean/elements-07-25.png",
+   "elements-clean/elements-07-26.png",
+   "elements-clean/elements-07-27.png",
+   "elements-clean/elements-07-28.png",
+   "elements-clean/elements-07-29.png",
+   "elements-clean/elements-07-30.png",
+   "elements-clean/elements-07-31.png",
+   "elements-clean/elements-07-32.png",
+   "elements-clean/elements-07-33.png"
+  ]
+ },
+ {
+  "source": "elements-08.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-08-04.png",
+   "elements-clean/elements-08-05.png",
+   "elements-clean/elements-08-06.png",
+   "elements-clean/elements-08-07.png",
+   "elements-clean/elements-08-08.png",
+   "elements-clean/elements-08-09.png",
+   "elements-clean/elements-08-10.png"
+  ]
+ },
+ {
+  "source": "elements-09.jpg",
+  "mode": "pattern",
+  "files": [
+   "patterns/elements-09.png"
+  ]
+ },
+ {
+  "source": "elements-10.jpg",
+  "mode": "rembg",
+  "files": [
+   "elements-clean/elements-10.png"
+  ]
+ },
+ {
+  "source": "elements-11.jpg",
+  "mode": "skip",
+  "files": []
+ },
+ {
+  "source": "elements-12.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-12-01.png",
+   "elements-clean/elements-12-02.png",
+   "elements-clean/elements-12-03.png",
+   "elements-clean/elements-12-04.png",
+   "elements-clean/elements-12-05.png",
+   "elements-clean/elements-12-06.png",
+   "elements-clean/elements-12-07.png",
+   "elements-clean/elements-12-08.png",
+   "elements-clean/elements-12-09.png",
+   "elements-clean/elements-12-10.png",
+   "elements-clean/elements-12-11.png",
+   "elements-clean/elements-12-12.png"
+  ]
+ },
+ {
+  "source": "elements-13.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-13-01.png",
+   "elements-clean/elements-13-02.png",
+   "elements-clean/elements-13-03.png",
+   "elements-clean/elements-13-04.png",
+   "elements-clean/elements-13-05.png",
+   "elements-clean/elements-13-06.png"
+  ]
+ },
+ {
+  "source": "elements-14.jpg",
+  "mode": "pattern",
+  "files": [
+   "patterns/elements-14.png"
+  ]
+ },
+ {
+  "source": "elements-15.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-15-03.png",
+   "elements-clean/elements-15-04.png",
+   "elements-clean/elements-15-05.png",
+   "elements-clean/elements-15-06.png",
+   "elements-clean/elements-15-07.png",
+   "elements-clean/elements-15-08.png",
+   "elements-clean/elements-15-09.png",
+   "elements-clean/elements-15-10.png",
+   "elements-clean/elements-15-11.png",
+   "elements-clean/elements-15-12.png",
+   "elements-clean/elements-15-13.png",
+   "elements-clean/elements-15-14.png",
+   "elements-clean/elements-15-15.png",
+   "elements-clean/elements-15-16.png",
+   "elements-clean/elements-15-17.png",
+   "elements-clean/elements-15-18.png",
+   "elements-clean/elements-15-19.png",
+   "elements-clean/elements-15-20.png",
+   "elements-clean/elements-15-21.png",
+   "elements-clean/elements-15-22.png",
+   "elements-clean/elements-15-23.png",
+   "elements-clean/elements-15-24.png",
+   "elements-clean/elements-15-26.png"
+  ]
+ },
+ {
+  "source": "elements-16.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-16-01.png",
+   "elements-clean/elements-16-02.png",
+   "elements-clean/elements-16-03.png",
+   "elements-clean/elements-16-04.png",
+   "elements-clean/elements-16-05.png",
+   "elements-clean/elements-16-06.png",
+   "elements-clean/elements-16-07.png",
+   "elements-clean/elements-16-08.png",
+   "elements-clean/elements-16-09.png",
+   "elements-clean/elements-16-10.png",
+   "elements-clean/elements-16-11.png",
+   "elements-clean/elements-16-12.png",
+   "elements-clean/elements-16-13.png",
+   "elements-clean/elements-16-14.png",
+   "elements-clean/elements-16-15.png",
+   "elements-clean/elements-16-16.png",
+   "elements-clean/elements-16-17.png",
+   "elements-clean/elements-16-18.png"
+  ]
+ },
+ {
+  "source": "elements-17.jpg",
+  "mode": "single",
+  "files": [
+   "elements-clean/elements-17.png"
+  ]
+ },
+ {
+  "source": "elements-18.jpg",
+  "mode": "pattern",
+  "files": [
+   "patterns/elements-18.png"
+  ]
+ },
+ {
+  "source": "elements-19.jpg",
+  "mode": "single",
+  "files": [
+   "elements-clean/elements-19.png"
+  ]
+ },
+ {
+  "source": "elements-20.jpg",
+  "mode": "single",
+  "files": [
+   "elements-clean/elements-20.png"
+  ]
+ },
+ {
+  "source": "elements-21.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-21-01.png",
+   "elements-clean/elements-21-02.png",
+   "elements-clean/elements-21-03.png",
+   "elements-clean/elements-21-04.png",
+   "elements-clean/elements-21-05.png",
+   "elements-clean/elements-21-06.png",
+   "elements-clean/elements-21-07.png",
+   "elements-clean/elements-21-08.png",
+   "elements-clean/elements-21-09.png",
+   "elements-clean/elements-21-10.png",
+   "elements-clean/elements-21-11.png",
+   "elements-clean/elements-21-12.png"
+  ]
+ },
+ {
+  "source": "elements-22.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-22-02.png",
+   "elements-clean/elements-22-03.png",
+   "elements-clean/elements-22-04.png",
+   "elements-clean/elements-22-05.png",
+   "elements-clean/elements-22-06.png",
+   "elements-clean/elements-22-07.png",
+   "elements-clean/elements-22-08.png",
+   "elements-clean/elements-22-09.png",
+   "elements-clean/elements-22-10.png",
+   "elements-clean/elements-22-11.png",
+   "elements-clean/elements-22-12.png"
+  ]
+ },
+ {
+  "source": "elements-23.jpg",
+  "mode": "pattern",
+  "files": [
+   "patterns/elements-23.png"
+  ]
+ },
+ {
+  "source": "elements-24.jpg",
+  "mode": "split",
+  "files": [
+   "elements-clean/elements-24-01.png",
+   "elements-clean/elements-24-02.png",
+   "elements-clean/elements-24-03.png",
+   "elements-clean/elements-24-04.png",
+   "elements-clean/elements-24-05.png",
+   "elements-clean/elements-24-06.png",
+   "elements-clean/elements-24-07.png",
+   "elements-clean/elements-24-08.png",
+   "elements-clean/elements-24-09.png",
+   "elements-clean/elements-24-10.png",
+   "elements-clean/elements-24-11.png",
+   "elements-clean/elements-24-12.png",
+   "elements-clean/elements-24-13.png",
+   "elements-clean/elements-24-14.png",
+   "elements-clean/elements-24-15.png",
+   "elements-clean/elements-24-16.png",
+   "elements-clean/elements-24-17.png",
+   "elements-clean/elements-24-18.png",
+   "elements-clean/elements-24-19.png",
+   "elements-clean/elements-24-20.png",
+   "elements-clean/elements-24-21.png",
+   "elements-clean/elements-24-22.png",
+   "elements-clean/elements-24-23.png",
+   "elements-clean/elements-24-24.png",
+   "elements-clean/elements-24-25.png"
+  ]
+ },
+ {
+  "source": "elements-25.jpg",
+  "mode": "pattern",
+  "files": [
+   "patterns/elements-25.png"
+  ]
+ }
+]

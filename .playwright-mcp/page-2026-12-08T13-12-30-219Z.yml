@@ -1,0 +1,144 @@
+- generic [ref=e2]:
+  - link "Aller au contenu" [ref=e3] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - link [ref=e6] [cursor=pointer]:
+        - /url: /
+        - text: Atelier
+        - emphasis [ref=e7]: Français
+      - navigation "Navigation principale" [ref=e8]:
+        - link "Tableau de bord" [ref=e9] [cursor=pointer]:
+          - /url: /
+        - link "Leçons" [ref=e10] [cursor=pointer]:
+          - /url: "#"
+        - link "Cartes" [ref=e11] [cursor=pointer]:
+          - /url: "#"
+        - link "Carnet" [ref=e12] [cursor=pointer]:
+          - /url: "#"
+      - generic [ref=e13]:
+        - button "Musique de concentration" [ref=e14] [cursor=pointer]
+        - button "Thème" [ref=e17] [cursor=pointer]
+  - main [ref=e18]:
+    - generic [ref=e20]:
+      - paragraph [ref=e21]: Vendredi 11 décembre
+      - heading "Bonjour ! On fait 15 minutes de français ?" [level=1] [ref=e22]:
+        - text: Bonjour !
+        - generic [ref=e23]: On fait 15 minutes de français ?
+    - generic [ref=e24]:
+      - region "Leçon du jour" [ref=e25]:
+        - heading "Leçon du jour" [level=2] [ref=e26]
+        - paragraph [ref=e27]: Unité 4 · Grammaire · 12 min
+        - heading [level=3] [ref=e28]:
+          - text: Le passé composé avec
+          - emphasis [ref=e29]: être
+        - paragraph [ref=e30]:
+          - text: "Les 16 verbes de la « maison d’être » :"
+          - emphasis [ref=e31]: aller, venir, naître, mourir…
+          - text: et l’accord du participe passé.
+        - progressbar "Progression de la leçon" [ref=e32]
+        - paragraph [ref=e34]: 3 étapes sur 5 terminées
+        - generic [ref=e35]:
+          - link "Continuer la leçon" [ref=e36] [cursor=pointer]:
+            - /url: "#"
+          - link "Voir le plan de l’unité" [ref=e37] [cursor=pointer]:
+            - /url: "#"
+      - region "Objectif du jour" [ref=e38]:
+        - heading "Objectif du jour" [level=2] [ref=e39]
+        - paragraph [ref=e44]:
+          - strong [ref=e45]: "25"
+          - generic [ref=e46]: / 40 min
+        - paragraph [ref=e47]:
+          - text: Encore
+          - strong [ref=e48]: 15 minutes
+          - text: pour garder ta série.
+        - 'heading "Série : 4 jours" [level=3] [ref=e49]'
+        - list [ref=e50]:
+          - listitem [ref=e51]:
+            - generic [aria-hidden] [ref=e54]: L
+            - generic [ref=e55]: "lundi : objectif atteint"
+          - listitem [ref=e56]:
+            - generic [aria-hidden] [ref=e59]: M
+            - generic [ref=e60]: "mardi : objectif atteint"
+          - listitem [ref=e61]:
+            - generic [aria-hidden] [ref=e64]: M
+            - generic [ref=e65]: "mercredi : objectif atteint"
+          - listitem [ref=e66]:
+            - generic [aria-hidden] [ref=e69]: J
+            - generic [ref=e70]: "jeudi : objectif atteint"
+          - listitem [ref=e71]:
+            - generic [aria-hidden] [ref=e73]: V
+            - generic [ref=e74]: "vendredi : aujourd’hui, en cours"
+          - listitem [ref=e75]:
+            - generic [aria-hidden] [ref=e77]: S
+            - generic [ref=e78]: "samedi : à venir"
+          - listitem [ref=e79]:
+            - generic [aria-hidden] [ref=e81]: D
+            - generic [ref=e82]: "dimanche : à venir"
+      - region "Cartes à réviser" [ref=e84]:
+        - heading "Cartes à réviser" [level=2] [ref=e85]
+        - paragraph [ref=e86]:
+          - strong [ref=e87]: 37 cartes
+          - text: à revoir aujourd’hui · environ 9 min
+        - list [ref=e88]:
+          - listitem [ref=e89]:
+            - link "Verbes irréguliers 18 à revoir · 64 cartes" [ref=e90] [cursor=pointer]:
+              - /url: "#"
+              - generic [ref=e93]: Verbes irréguliers
+              - generic [ref=e94]: 18 à revoir · 64 cartes
+          - listitem [ref=e95]:
+            - link "Au café 7 à revoir · 32 cartes" [ref=e96] [cursor=pointer]:
+              - /url: "#"
+              - generic [ref=e99]: Au café
+              - generic [ref=e100]: 7 à revoir · 32 cartes
+          - listitem [ref=e101]:
+            - link "Faux amis 12 à revoir · 40 cartes" [ref=e102] [cursor=pointer]:
+              - /url: "#"
+              - generic [ref=e105]: Faux amis
+              - generic [ref=e106]: 12 à revoir · 40 cartes
+        - link "Réviser toutes les cartes" [ref=e108] [cursor=pointer]:
+          - /url: "#"
+      - region "Mes tâches" [ref=e109]:
+        - heading "Mes tâches" [level=2] [ref=e110]
+        - paragraph [ref=e111]: 1 sur 4 terminées
+        - list [ref=e112]:
+          - listitem [ref=e113]:
+            - generic [ref=e114] [cursor=pointer]:
+              - checkbox "Écouter un podcast en français (15 min)" [checked] [ref=e115]
+              - generic [ref=e116]: Écouter un podcast en français (15 min)
+          - listitem [ref=e117]:
+            - generic [ref=e118] [cursor=pointer]:
+              - checkbox "Réviser 18 cartes — verbes irréguliers" [ref=e119]
+              - generic [ref=e120]: Réviser 18 cartes — verbes irréguliers
+          - listitem [ref=e121]:
+            - generic [ref=e122] [cursor=pointer]:
+              - checkbox "Écrire 5 phrases au passé composé" [ref=e123]
+              - generic [ref=e124]: Écrire 5 phrases au passé composé
+          - listitem [ref=e125]:
+            - generic [ref=e126] [cursor=pointer]:
+              - 'checkbox "Dictée : « Le petit déjeuner »" [ref=e127]'
+              - generic [ref=e128]: "Dictée : « Le petit déjeuner »"
+      - region "Mon album" [ref=e129]:
+        - heading "Mon album" [level=2] [ref=e130]
+        - paragraph [ref=e131]: 6 autocollants sur 12 · un nouveau à chaque objectif atteint
+        - list "Autocollants gagnés" [ref=e132]:
+          - listitem [ref=e133]
+          - listitem [ref=e135]
+          - listitem [ref=e137]
+          - listitem [ref=e139]
+          - listitem [ref=e141]
+          - listitem [ref=e143]
+          - listitem [ref=e145]:
+            - generic [aria-hidden] [ref=e146]: "?"
+          - listitem [ref=e147]:
+            - generic [aria-hidden] [ref=e148]: "?"
+          - listitem [ref=e149]:
+            - generic [aria-hidden] [ref=e150]: "?"
+          - listitem [ref=e151]:
+            - generic [aria-hidden] [ref=e152]: "?"
+          - listitem [ref=e153]:
+            - generic [aria-hidden] [ref=e154]: "?"
+          - listitem [ref=e155]:
+            - generic [aria-hidden] [ref=e156]: "?"
+  - contentinfo [ref=e157]:
+    - paragraph [ref=e159]: Atelier Français · un peu chaque jour
