@@ -49,6 +49,11 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
   `qa/gemini-mp3-qa.cjs <file.mp3>` (serves app/; model list, 404 fallback, MP3 playback, one-request analysis),
   `qa/gemini-fallback-qa.cjs` (503/429 → next Flash model, indicator).
 
+## Size settings (Settings → Size / Kích cỡ)
+- `SET.sz={fs,bz,el,bw,rd}` (percent, default 100 via `SZDEF`) → CSS vars --fs (text), --bz (button zoom), --elz (sticker scale/zoom),
+  --bw (border width), --rd (corner radius). All `font-size:Npx`, `font:… Npx`, `border*:Npx` and `border-radius:…px` in index.html are
+  written as `calc(Npx*var(--x,1))`: keep that form for new CSS. el=0 adds body.af-noel (hides decorative stickers).
+
 ## Vercel (Root Directory = app/)
 - `app/` is self-contained: bg/, fonts/, st/, lib/{ac-st.js,bt-sprite.jpg,st,pt,bg} are copies of the artifact's files at the same
   relative paths index.html uses. When adding an asset to the artifact, copy it into app/ too (check: serve app/ and look for 404s).
