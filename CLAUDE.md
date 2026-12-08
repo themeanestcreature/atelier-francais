@@ -10,7 +10,7 @@ Answer the owner in Vietnamese when they write in Vietnamese.
 - Stickers are decoration: `aria-hidden`, `pointer-events:none`, never over text; hide side decor on mobile.
 - Backgrounds may be the artifact's own images (`lib/bg/*.jpg`, per-tab `bg/*`) OR the seamless patterns (`lib/pt/pt-*.jpg`, tiled).
 - Keep all existing features and content (languages vi/fr/en, music, Minou chat, DELF material, Settings tab).
-- The artifact holds at most 512 files and all 512 are used. The 143 clean stickers without their own file are inlined as data URLs in `lib/ac-st.js` (window.AC_ST); `acU(name)` resolves a sticker. Add new images to that file, not as new files.
+- The artifact holds at most 512 files (508 used after removing the Xem gì / Nguồn học backgrounds). The 143 clean stickers without their own file are inlined as data URLs in `lib/ac-st.js` (window.AC_ST); `acU(name)` resolves a sticker. Add new images to that file, not as new files.
 - Run Playwright QA on desktop (1280) and mobile (390) for every preset before publishing.
 
 ## Pipeline (scripts/)
@@ -25,3 +25,17 @@ Answer the owner in Vietnamese when they write in Vietnamese.
 ## Presets
 atelier-rose (default light), atelier-nuit (default dark), vanilla-rose, mint-chocolate, sage-garden,
 lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
+
+## AI: Google Gemini (since 2026-12)
+- `app/index.html` is the source of truth (same file is published to the artifact; `artifact/index.html` mirrors it).
+  `scripts/gemini_update.py` was a one-off transform of the pre-Gemini HTML; for new changes edit `app/index.html` directly.
+- Minou chat, music assistant and all marking call Gemini REST: `gemini-2.5-flash` at generativelanguage.googleapis.com,
+  key from localStorage `af-gemini-key` (header ✦ Gemini button opens the key modal). `CL.sample = GEMS`.
+- claude.ai's artifact CSP blocks outside fetches, so inside the artifact it falls back to Claude's helper (`CL.csample`)
+  on `no_key`/`network`. Gemini only really runs when app/index.html is opened outside claude.ai.
+- Music: MP3s are NEVER stored (no IndexedDB blob, no asset upload). User picks files/folder each visit; lyrics,
+  translations (fr/vi/en per line) and analysis are kept. Analysis is saved to `S.mus={g,l,w,s,b}` and shown in a
+  "♪ From your music" shelf in Grammar, Practice, Listening, Write, Salon; beaux mots go to the "Trong nhạc" group.
+- Removed for good: "Xem gì" (decouvrir), "Nguồn học" (ressources), the cat photo album (only Minou's `PH.face` stays).
+- New UI strings must use `L3(vi,en,fr)` + `data-notr`, or the word-by-word translator mangles them.
+- QA: `qa/gemini-qa.cjs` and `qa/gemini-flow-qa.cjs` (mock Gemini; serve `qa/gem/` = copy of app/index.html + lib/).
