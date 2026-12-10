@@ -91,3 +91,15 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
 - Keep regexes iOS-safe (no lookbehind in new code), inputs ≥16px on touch, buttons ≥44px on `pointer:coarse`.
 - QA: `python3 qa/upstash_mock.py 8790 &` (fakeredis with real Lua) + `UPSTASH_REDIS_REST_URL=http://127.0.0.1:8790 UPSTASH_REDIS_REST_TOKEN=testtoken python3 scripts/edge_tts_server.py --mock &`
   + `(cd app && python3 -m http.server 8777 &)`, then `node qa/sync-qa.cjs`, `node qa/tts-qa.cjs`.
+
+## Retention kit (app/lib/retention.js, loaded last by app/index.html)
+- One classic script, no network/paid API. State `localStorage af-ret-v1` = `{sm, vault, hist, diag, snap, lastReview, swept, rp}`; JSON backup/restore
+  (`afRetBackup.export`, buttons on Progress + Boîte à erreurs; the file also carries `af-flash-v1` and `af2`). It wraps (never edits) `mark`, `fcGrade`,
+  `vProg`, `vSalon`, `chatDraw`, `renderMsgs`, `ACT.sf_mark`, `ACT.msck`, and adds the `vault` tab (TABS + `show()` dispatch + i18n "Hộp lỗi").
+- A1 desk: SVG on Progress; score = mastered cards (SM-2 interval ≥ 7d, Leitner box ≥ 3, flashcard status "m") + 10 × lessons; unlocks at 10/30/60/100/160/240.
+  Dust/cobwebs after >3 days without a completed review session (`R.lastReview`); a finished 5-card sprint, Leitner session or roleplay sweeps it. Never removes items.
+- A2: real SM-2 (`afSm2(id,q)`), due cards ordered by lapses/low ease/overdue/vault count; "Je suis fatigué(e) — 2-Min Rescue" = 5 cards as cloze typing, word-order scramble or vi→fr typing.
+- A3: 4 offline roleplays (job, café, formal email, opinion), regex highlighter for subjonctif / pronoms relatifs composés / connecteurs with a 1-click tooltip, also applied to Minou's replies.
+- A4: Mistake Vault tags art/conj/spell/ff/other (auto + manual), fixed after 2 correct in a row, weekly 10-question diagnostic (`R.diag[monday]`), 8-week retention + mastery chart with data table.
+- QA: `(cd app && python3 -m http.server 8777 &)` then `node qa/retention-qa.cjs` (SM-2 maths, sprint, dust/sweep, hooks, backup round-trip, tooltips, 10 presets × 1280/390 contrast + overflow).
+- Publishing to the artifact needs `lib/retention.js` as one extra file (509/512).
