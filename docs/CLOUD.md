@@ -5,7 +5,7 @@ Everything runs from the Vercel project whose **Root Directory is `app/`**. Two 
 | Function | What it does | Needs |
 |---|---|---|
 | `/api/tts` | Edge neural voices (Henri / Rémy / Antoine) as MP3 | nothing: no key, no env var |
-| `/api/sync` | Passcode sync of cards, progress, songs + lyrics, voice, theme | an Upstash Redis database (free) |
+| `/api/sync` | Passcode sync of cards, progress, review schedule, Mistake Vault, songs + lyrics, voice, theme | an Upstash Redis database (free) |
 
 `app/requirements.txt` (`edge-tts`) is installed by Vercel automatically.
 
@@ -44,7 +44,9 @@ The Gemini key is per device (✦ Gemini on each device). It is deliberately not
 ## How sync behaves
 - Near real-time, not instant: every ~30 s while the page is visible, right after changes, and when you return to the tab.
 - Per item, the newest edit wins (device clocks should be correct). Deletes sync too.
-- Synced: custom cards, Hard/Learning/Mastered, songs + lyrics + analysis (so Music Vocab fills on every device), voice + speed, theme + sizes.
+- Synced: custom cards, Hard/Learning/Mastered, the SM-2 review schedule (one item per card), the Mistake Vault (one item per entry), songs + lyrics + analysis (so Music Vocab fills on every device), voice + speed, theme + sizes.
+- Review schedule and Mistake Vault use the time of the review or edit itself, so a change made offline earlier never overwrites a newer one from another device.
+- Still per device: the desk (dust, unlocked objects), the 8-week history chart, weekly diagnostic results and roleplay scores.
 - Not synced: audio files (never uploaded), Gemini key, backgrounds/stickers you uploaded.
 - `localStorage` / IndexedDB stay as the offline cache; **Export JSON / Import JSON** in Flashcards is the manual backup.
 - Anyone who knows your code can read and edit your data; the server never stores the code itself, only a hash. Use the generated code (80 bits).
@@ -55,4 +57,4 @@ The Gemini key is per device (✦ Gemini on each device). It is deliberately not
 
 ## Local development
 `pip install edge-tts` then `python3 scripts/edge_tts_server.py` → <http://localhost:8787/> runs the same two functions (`--mock` for a test tone). Set the two Upstash env vars to test sync locally.
-Tests: `python3 qa/upstash_mock.py 8790` (Lua-backed fake Upstash), then `node qa/sync-qa.cjs` and `node qa/tts-qa.cjs`.
+Tests: `python3 qa/upstash_mock.py 8790` (Lua-backed fake Upstash), then `node qa/sync-qa.cjs`, `node qa/ret-sync-qa.cjs` (review schedule + vault, no browser needed) and `node qa/tts-qa.cjs`.

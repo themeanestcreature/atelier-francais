@@ -3342,7 +3342,7 @@ const SK="af-sync",BK="af-sync-base",NT=" data-notr",T=(vi,en,fr)=>`<span data-n
 let SY={code:"",since:0,last:0};try{Object.assign(SY,JSON.parse(localStorage.getItem(SK)||"{}"))}catch(e){}
 let BASE={};try{BASE=JSON.parse(localStorage.getItem(BK)||"{}")}catch(e){}
 const saveSY=()=>{try{localStorage.setItem(SK,JSON.stringify({code:SY.code,since:SY.since,last:SY.last}))}catch(e){}},saveB=()=>{try{localStorage.setItem(BK,JSON.stringify(BASE))}catch(e){}};
-const KEYOK=/^[cspm]:[A-Za-z0-9_.:-]{1,80}$/,MS=()=>window.AFM&&AFM.MS;
+const KEYOK=/^[cspmrv]:[A-Za-z0-9_.:-]{1,80}$/,MS=()=>window.AFM&&AFM.MS,RET=()=>window.afRetSync,OWN=k=>k[0]==="r"||k[0]==="v";
 let busy=false,again=false,tmr=0,applying=false,state=SY.code?"ok":"off",detail="",cfg=null;
 function H(v){const s=JSON.stringify(v===undefined?null:v);let a=0x811c9dc5,b=0x9747b28c;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a^=c;a=Math.imul(a,16777619);b^=c;b=Math.imul(b,16777619)^(a>>>13)}return(a>>>0).toString(16)+(b>>>0).toString(16)+s.length}
 const normCode=c=>String(c||"").toLowerCase().replace(/[^a-z0-9]/g,""),fmtCode=c=>normCode(c).replace(/(.{4})(?=.)/g,"$1-");
@@ -3353,7 +3353,8 @@ function snap(){const o={},F=window.AFFL&&AFFL.get();
  if(F){F.custom.forEach(c=>{o["c:"+c.id]={f:c.f,b:c.b||"",x:c.x||"",tag:c.tag||""}});Object.keys(F.st).forEach(k=>{o["s:"+k]=F.st[k]})}
  try{const P=AFTTS.get();o["p:voice"]=P.v;o["p:spd"]=P.spd}catch(e){}
  try{if(SET.theme)o["p:theme"]=SET.theme;if(SET.sz)o["p:sz"]=SET.sz}catch(e){}
- if(songsOK())MS().songs.forEach(s=>{if(s.lines&&s.lines.length)o["m:"+s.id]=songPay(s)});return o}
+ if(songsOK())MS().songs.forEach(s=>{if(s.lines&&s.lines.length)o["m:"+s.id]=songPay(s)});
+ try{if(RET())Object.assign(o,RET().items())}catch(e){}return o}
 /* ---- songs ---- */
 function delSong(id){const M=MS(),s=M.songs.find(x=>x.id===id);if(!s)return;const tag="«"+s.title+"»";
  M.songs=M.songs.filter(x=>x.id!==id);M.order=M.order.filter(x=>x!==id);if(M.cur===id)M.cur=null;
@@ -3369,16 +3370,19 @@ function applySong(id,d){const M=MS();if(!M)return;let s=M.songs.find(x=>x.id===
 window.afSongPayloads=()=>(MS()?MS().songs:[]).filter(s=>s.lines&&s.lines.length).map(songPay);
 window.afSongsImport=list=>{const M=MS();if(!M)return;let n=0;list.forEach(d=>{if(d&&d.id&&Array.isArray(d.lines)&&!M.songs.some(s=>s.id===d.id)){applySong(d.id,d);n++}});if(n){try{AFM.putOrder()}catch(e){}save();toast(n+" "+L3("bài hát đã nhập","songs imported","chansons importées"))}};
 /* ---- apply remote ---- */
-function applyOne(k,d){const t=k[0],id=k.slice(2),F=window.AFFL&&AFFL.get();
+function applyOne(k,d,ts){const t=k[0],id=k.slice(2),F=window.AFFL&&AFFL.get();
  if(t==="c"&&F){F.custom=F.custom.filter(c=>c.id!==id);if(d)F.custom.push(Object.assign({id},d));return"fl"}
  if(t==="s"&&F){if(d)F.st[id]=d;else delete F.st[id];return"fl"}
  if(t==="p"){if(id==="voice"&&d)AFTTS.set(d);else if(id==="spd")AFTTS.set(null,d);else if(id==="theme"&&d){SET.theme=d;return"set"}else if(id==="sz"&&d){SET.sz=d;return"set"}return}
- if(t==="m"&&songsOK())return applySong(id,d)}
+ if(t==="m"&&songsOK())return applySong(id,d);
+ /* review schedule (r:) + Mistake Vault (v:): null = not applied (retention kit not loaded yet, or this device has a newer copy), so it is not marked as synced */
+ if(t==="r"||t==="v"){const A=RET();if(!A)return null;return A.apply(k,d,ts)?"ret":null}}
 function applyBatch(j){const items=j.items||{},cats=new Set(),got=[];applying=true;
- try{Object.keys(items).forEach(k=>{const r=items[k];if(!KEYOK.test(k))return;const b=BASE[k];if(b&&b.ts>=r.ts)return;const c=applyOne(k,r.d);if(c)cats.add(c);got.push([k,r.ts])});
+ try{Object.keys(items).forEach(k=>{const r=items[k];if(!KEYOK.test(k))return;const b=BASE[k];if(b&&b.ts>=r.ts)return;const c=applyOne(k,r.d,r.ts);if(c===null)return;if(c)cats.add(c);got.push([k,r.ts])});
   const cur=snap();got.forEach(([k,ts])=>{BASE[k]={h:k in cur?H(cur[k]):"x",ts}});
   if(cats.has("fl")){AFFL.persist();AFFL.rebuild()}
   if(cats.has("set")){try{saveSet();applyAll();if(curTab()==="reglages"&&window.vSet)vSet()}catch(e){}}
+  if(cats.has("ret")){try{RET().done()}catch(e){}}
   if(cats.has("mus")){try{AFM.putOrder&&AFM.putOrder()}catch(e){}save();if(curTab()==="musique")AFM.vMus();else if(curTab()==="flash")AFFL.rebuild()}}
  finally{applying=false}SY.since=Math.max(SY.since,j.mx||0)}
 async function api(items,since){const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:SY.code,since,items})});let j={};try{j=await r.json()}catch(e){}
@@ -3388,8 +3392,8 @@ async function run(){if(!SY.code)return;if(busy){again=true;return}busy=true;set
  try{
   if(!Object.keys(BASE).length&&!SY.since)applyBatch(await api({},0));
   const cur=snap(),now=Date.now(),out={};
-  for(const k in cur){if(!KEYOK.test(k))continue;const h=H(cur[k]);if(!BASE[k]||BASE[k].h!==h)out[k]={ts:now,d:cur[k],h}}
-  for(const k in BASE){if(!(k in cur)&&BASE[k].h!=="x"&&k[0]!=="p"&&(k[0]!=="m"||songsOK()))out[k]={ts:now,d:null,h:"x"}}
+  for(const k in cur){if(!KEYOK.test(k))continue;const h=H(cur[k]);if(!BASE[k]||BASE[k].h!==h)out[k]={ts:OWN(k)&&cur[k]&&+cur[k].mt>0?Math.min(+cur[k].mt,now):now,d:cur[k],h}}
+  for(const k in BASE){if(!(k in cur)&&BASE[k].h!=="x"&&k[0]!=="p"&&(k[0]!=="m"||songsOK())&&(!OWN(k)||RET()))out[k]={ts:now,d:null,h:"x"}}
   const ks=Object.keys(out);
   if(!ks.length)applyBatch(await api({},SY.since));
   else for(const b of chunks(ks,out)){const items={};b.forEach(k=>{items[k]={ts:out[k].ts,d:out[k].d}});const j=await api(items,SY.since);b.forEach(k=>{BASE[k]={h:out[k].h,ts:out[k].ts}});applyBatch(j)}
@@ -3409,7 +3413,7 @@ function mkBtn(){const hr=document.querySelector(".hdr-r");if(!hr||document.getE
 mkBtn();
 function syView(){const on=!!SY.code;
  return`<div class="row" style="justify-content:space-between;margin-top:0"><h2${NT} style="margin:0">☁ ${esc(L3("Đồng bộ Mac · iPhone · iPad","Sync Mac · iPhone · iPad","Synchro Mac · iPhone · iPad"))}</h2><button class="ghost" data-act="sf_close" aria-label="${esc(L3("Đóng","Close","Fermer"))}">✕</button></div>
- <p class="mu"${NT}>${esc(L3("Thẻ của bạn, tiến độ Khó/Đang học/Đã thuộc, bài hát + lời, giọng đọc và giao diện được đồng bộ qua một mã bí mật. Không cần đăng nhập. File nhạc không được tải lên.","Your cards, Hard/Learning/Mastered progress, songs + lyrics, voice and theme sync through one secret code. No login. Audio files are never uploaded.","Tes cartes, ta progression, tes chansons + paroles, ta voix et ton thème se synchronisent avec un code secret. Pas de compte. Les fichiers audio ne sont jamais envoyés."))}</p>
+ <p class="mu"${NT}>${esc(L3("Thẻ của bạn, tiến độ Khó/Đang học/Đã thuộc, lịch ôn tập, Hộp lỗi, bài hát + lời, giọng đọc và giao diện được đồng bộ qua một mã bí mật. Không cần đăng nhập. File nhạc không được tải lên.","Your cards, Hard/Learning/Mastered progress, review schedule, Mistake Vault, songs + lyrics, voice and theme sync through one secret code. No login. Audio files are never uploaded.","Tes cartes, ta progression, ton planning de révision, ta Boîte à erreurs, tes chansons + paroles, ta voix et ton thème se synchronisent avec un code secret. Pas de compte. Les fichiers audio ne sont jamais envoyés."))}</p>
  <div id="sycfg"></div>
  ${on?`<div class="sy-code" id="sycode" data-show="0" aria-label="${esc(L3("Mã đồng bộ (đang ẩn)","Sync code (hidden)","Code (masqué)"))}">••••-••••-••••-••••</div>
  <div class="row"><button data-act="sy_show">👁 ${T("Hiện / ẩn mã","Show / hide code","Afficher / masquer")}</button><button data-act="sy_copy">⧉ ${T("Sao chép","Copy","Copier")}</button><button class="pri" data-act="sy_now">⟳ ${T("Đồng bộ ngay","Sync now","Synchroniser")}</button></div>

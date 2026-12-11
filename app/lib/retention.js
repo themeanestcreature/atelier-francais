@@ -17,7 +17,7 @@ let R={v:1,created:Date.now(),sm:{},vault:[],hist:{},diag:{},snap:{},lastReview:
 try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&typeof r==="object")R=Object.assign(R,r)}catch(e){}
 ["sm","hist","diag","snap","rp"].forEach(k=>{if(!R[k]||typeof R[k]!=="object"||Array.isArray(R[k]))R[k]={}});
 if(!Array.isArray(R.vault))R.vault=[];
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){try{toast(L3("Không lưu được trên trình duyệt này","Could not save in this browser","Impossible d’enregistrer dans ce navigateur"))}catch(x){}}};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(R));try{window.afSyncTouch&&afSyncTouch()}catch(x){}}catch(e){try{toast(L3("Không lưu được trên trình duyệt này","Could not save in this browser","Impossible d’enregistrer dans ce navigateur"))}catch(x){}}};
 
 /* ---------------------------------------------------------------- SM-2 */
 function hit(ok){const k=ymd(new Date()),h=R.hist[k]||(R.hist[k]={n:0,ok:0});h.n++;if(ok)h.ok++}
@@ -211,7 +211,7 @@ Object.assign(ACT,{
  rt_export:()=>exportJSON(),
  rt_import:()=>{const f=$("#rt-file");if(f)f.click()}});
 document.addEventListener("change",e=>{const t=e.target;
- if(t&&t.classList&&t.classList.contains("rt-tagsel")){const v=R.vault.find(x=>x.id===t.dataset.id);if(v){v.tag=t.value;persist();vVault()}}
+ if(t&&t.classList&&t.classList.contains("rt-tagsel")){const v=R.vault.find(x=>x.id===t.dataset.id);if(v){v.tag=t.value;v.mt=Date.now();persist();vVault()}}
  if(t&&t.id==="rt-file"&&t.files&&t.files[0])importJSON(t.files[0],t)});
 function weekRows(){const rows=[];const base=new Date();base.setHours(12,0,0,0);const cur=wkOf(base);let lastSnap=null;
  const keys=[];for(let i=7;i>=0;i--){const d=new Date(base);d.setDate(d.getDate()-7*i);keys.push(wkOf(d))}
@@ -229,7 +229,7 @@ function chartHTML(){const rows=weekRows(),W=640,H=240,l=44,r=44,t=18,bt=40,iw=W
  return`<figure class="rt-chart" data-notr><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${grid}${bars}${line}${dg}${lab}<text x="${W-r+6}" y="${t+10}" font-size="11" fill="var(--ok)">${mx}</text><text x="${W-r+6}" y="${t+ih}" font-size="11" fill="var(--ok)">0</text></svg>
  <figcaption class="mu rt-leg"><span class="k1"></span>${T("Tỉ lệ nhớ (%)","Retention (%)","Rétention (%)")} <span class="k2"></span>${T("Thẻ vững (trục phải)","Mastered cards (right axis)","Cartes maîtrisées (axe droit)")} <span class="k3"></span>${T("Điểm chẩn đoán","Diagnostic score","Score du diagnostic")}</figcaption>
  <details><summary>${T("Xem bảng số liệu","View data table","Voir le tableau")}</summary><table class="rt-tb"><thead><tr><th scope="col">${T("Tuần","Week","Semaine")}</th><th scope="col">${T("Lượt ôn","Reviews","Révisions")}</th><th scope="col">${T("Nhớ","Retention","Rétention")}</th><th scope="col">${T("Thẻ vững","Mastered","Maîtrisées")}</th><th scope="col">${T("Chẩn đoán","Diagnostic","Diagnostic")}</th></tr></thead><tbody>${rows.map(q=>`<tr><th scope="row">${q.wk}</th><td>${q.n}</td><td>${q.ret==null?"–":q.ret+"%"}</td><td>${q.mas==null?"–":q.mas}</td><td>${q.dg==null?"–":q.dg+"%"}</td></tr>`).join("")}</tbody></table></details></figure>`}
-function backupHTML(){return`<section class="rt-bk" data-notr><h3>${T("Sao lưu & khôi phục (JSON)","Backup & restore (JSON)","Sauvegarde & restauration (JSON)")}</h3><p class="mu">${T("Mọi dữ liệu (lịch ôn SM-2, Hộp lỗi, thẻ, tiến độ) nằm trong trình duyệt này. Tải file JSON để giữ an toàn hoặc chuyển sang máy khác.","Everything (SM-2 schedule, Mistake Vault, cards, progress) lives in this browser. Download a JSON file to keep it safe or move it to another device.","Tout (calendrier SM-2, Boîte à erreurs, cartes, progression) est stocké dans ce navigateur. Télécharge un fichier JSON pour le garder ou le transférer.")}</p><div class="row"><button data-act="rt_export">⬇ ${T("Tải bản sao lưu","Download backup","Télécharger la sauvegarde")}</button><button data-act="rt_import">⬆ ${T("Khôi phục từ file","Restore from file","Restaurer depuis un fichier")}</button><input id="rt-file" type="file" accept="application/json,.json" hidden aria-label="${esc(L3("Chọn file sao lưu","Choose a backup file","Choisir un fichier de sauvegarde"))}"></div></section>`}
+function backupHTML(){return`<section class="rt-bk" data-notr><h3>${T("Sao lưu & khôi phục (JSON)","Backup & restore (JSON)","Sauvegarde & restauration (JSON)")}</h3><p class="mu">${T("Mọi dữ liệu (lịch ôn SM-2, Hộp lỗi, thẻ, tiến độ) nằm trong trình duyệt này. Khi bật đồng bộ ☁, lịch ôn và Hộp lỗi cũng tự đồng bộ giữa các thiết bị. Tải file JSON để giữ an toàn hoặc chuyển sang máy khác.","Everything (SM-2 schedule, Mistake Vault, cards, progress) lives in this browser. With ☁ sync on, the review schedule and Mistake Vault also sync across your devices. Download a JSON file to keep it safe or move it to another device.","Tout (calendrier SM-2, Boîte à erreurs, cartes, progression) est stocké dans ce navigateur. Avec la synchro ☁, le planning de révision et la Boîte à erreurs se synchronisent aussi entre tes appareils. Télécharge un fichier JSON pour le garder ou le transférer.")}</p><div class="row"><button data-act="rt_export">⬇ ${T("Tải bản sao lưu","Download backup","Télécharger la sauvegarde")}</button><button data-act="rt_import">⬆ ${T("Khôi phục từ file","Restore from file","Restaurer depuis un fichier")}</button><input id="rt-file" type="file" accept="application/json,.json" hidden aria-label="${esc(L3("Chọn file sao lưu","Choose a backup file","Choisir un fichier de sauvegarde"))}"></div></section>`}
 function exportJSON(){snapshot();persist();const o={app:"atelier-francais",kind:"retention-backup",v:1,ts:new Date().toISOString(),ret:R,flash:null,af2:null};
  try{o.flash=JSON.parse(localStorage.getItem("af-flash-v1")||"null")}catch(e){}try{o.af2=JSON.parse(localStorage.getItem("af2")||"null")}catch(e){}
  const blob=new Blob([JSON.stringify(o,null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="atelier-francais-backup-"+ymd(new Date())+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
@@ -240,6 +240,32 @@ function importJSON(file,input){const fr=new FileReader();fr.onload=()=>{let o;t
   try{localStorage.setItem(KEY,JSON.stringify(o.ret));if(o.flash)localStorage.setItem("af-flash-v1",JSON.stringify(o.flash));if(o.af2)localStorage.setItem("af2",JSON.stringify(o.af2))}catch(e){toast(L3("Không ghi được dữ liệu","Could not write the data","Écriture impossible"));return}
   location.reload()};fr.readAsText(file)}
 window.afRetBackup={export:exportJSON,state:()=>R,session:()=>SS,rp:()=>RS};
+/* ---------------------------------------------------------------- cloud sync adapter (used by the "Cloud sync" block in index.html)
+   One sync item per review card ("r:<card id>") and per Mistake Vault entry ("v:<entry id>"). Each item carries "mt", the time it was last
+   changed on a device; the sync block sends that as the item's timestamp, so the most recent review or edit wins even if an older one arrives
+   later from a device that was offline. Deleting a vault entry sends a tombstone. Desk, history chart, diagnostics and roleplays stay per device. */
+const SYNC_ID=/^[A-Za-z0-9_.:-]{1,78}$/,skey=(p,id)=>p+":"+(SYNC_ID.test(id)?id:"x."+hsh(id));
+const rPay=(id,s)=>({id,ef:+s.ef||2.5,n:s.n|0,iv:s.iv|0,due:+s.due||0,lapses:s.lapses|0,seen:s.seen|0,last:+s.last||0,mt:+s.last||+s.due||0});
+const VF=["ts","last","front","back","hint","ex","typed","src","tag","cnt","streak","fixed","cid","mode"];
+const vMt=v=>Math.max(+v.mt||0,+v.last||0,+v.ts||0);
+const vPay=v=>{const o={id:v.id};VF.forEach(k=>{o[k]=v[k]===undefined?null:v[k]});o.mt=vMt(v);return o};
+function syncItems(){const o={};
+ Object.keys(R.sm).forEach(id=>{const s=R.sm[id];if(s&&typeof s==="object")o[skey("r",id)]=rPay(id,s)});
+ R.vault.forEach(v=>{if(v&&v.id)o[skey("v",String(v.id))]=vPay(v)});return o}
+/* apply one remote item; returns true if applied, false if this device holds a newer version (it is then pushed instead) */
+function syncApply(k,d,ts){const t=k[0];
+ if(t==="r"){const id=d&&d.id!=null?String(d.id):Object.keys(R.sm).find(x=>skey("r",x)===k);if(id==null)return true;const cur=R.sm[id];
+  if(cur&&(+cur.last||+cur.due||0)>ts)return false;
+  if(!d){delete R.sm[id];return true}
+  R.sm[id]={ef:+d.ef||2.5,n:d.n|0,iv:d.iv|0,due:+d.due||0,lapses:d.lapses|0,seen:d.seen|0,last:+d.last||0};return true}
+ if(t==="v"){const id=d&&d.id!=null?String(d.id):(R.vault.find(x=>skey("v",String(x.id))===k)||{}).id;if(id==null)return true;
+  const i=R.vault.findIndex(x=>String(x.id)===id),cur=i>=0?R.vault[i]:null;
+  if(cur&&vMt(cur)>ts)return false;
+  if(!d){if(i>=0)R.vault.splice(i,1);return true}
+  const v={id};VF.forEach(f=>{if(d[f]!==null&&d[f]!==undefined)v[f]=d[f]});v.mt=+d.mt||ts;v.cnt=v.cnt|0;v.streak=v.streak|0;v.fixed=!!v.fixed;if(!TAGS[v.tag])v.tag="other";
+  if(i>=0)R.vault[i]=v;else R.vault.push(v);return true}
+ return true}
+window.afRetSync={items:syncItems,apply:syncApply,done:()=>{persist();refreshView()}};
 function vVault(){setCtx("Đang ở Hộp lỗi (Boîte à erreurs).");const wk=wkOf(new Date()),dg=R.diag[wk],open=R.vault.filter(v=>!v.fixed).length;
  const cnt={all:0};Object.keys(TAGS).forEach(k=>cnt[k]=0);R.vault.forEach(v=>{if(VT.done||!v.fixed){cnt.all++;cnt[v.tag]=(cnt[v.tag]||0)+1}});
  const list=R.vault.filter(v=>(VT.done||!v.fixed)&&(VT.tag==="all"||v.tag===VT.tag)).sort((a,b)=>(a.fixed-b.fixed)||b.cnt-a.cnt||b.last-a.last);
