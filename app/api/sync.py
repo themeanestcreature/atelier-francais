@@ -9,7 +9,7 @@ The passcode itself is never stored. Env: UPSTASH_REDIS_REST_URL / UPSTASH_REDIS
 import hashlib, json, os, re, time, urllib.request
 from http.server import BaseHTTPRequestHandler
 
-KEY_RE = re.compile(r"^[cspm]:[A-Za-z0-9_.:-]{1,80}$")
+KEY_RE = re.compile(r"^[cspmrv]:[A-Za-z0-9_.:-]{1,80}$")  # c cards, s statuses, p prefs, m songs, r review schedule, v Mistake Vault
 MAX_ITEMS, MAX_ITEM, MAX_BODY = 200, 250_000, 900_000
 LUA = """
 local sv=tonumber(ARGV[1]); local mx=tonumber(redis.call('HGET',KEYS[1],'_mx') or '0') or 0

@@ -84,7 +84,8 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
   with the matching lyric line), Lesson Vocab (FC), Custom (localStorage `af-flash-v1`). `distribute()` is wrapped, so a finished Gemini analysis adds Music Vocab cards.
 - Cloud sync (block "Cloud sync"): `/api/sync` (`app/api/sync.py`, Upstash REST; env `UPSTASH_REDIS_REST_URL/TOKEN` or `KV_REST_API_URL/TOKEN`, optional `SYNC_SALT`).
   Passcode in the ☁ header button (localStorage `af-sync`, base hashes `af-sync-base`). Items: `c:` custom cards, `s:` statuses, `p:` prefs (voice, speed, theme, sizes),
-  `m:` songs (title, artist, lines, ts, an: never audio). Diff vs last-synced hash, newest `ts` wins per item (Lua merge), tombstones for deletes, poll ~30 s.
+  `m:` songs (title, artist, lines, ts, an: never audio), `r:` SM-2 review schedule per card and `v:` Mistake Vault entries (both from `window.afRetSync` in retention.js; their
+  timestamp is the item's own `mt`, so an older offline edit loses; a device holding a newer copy keeps it and pushes it; no r:/v: deletes are sent when retention.js is missing). Diff vs last-synced hash, newest `ts` wins per item (Lua merge), tombstones for deletes, poll ~30 s.
   Remote songs are applied via `applySong` → `distribute` so Music Vocab fills on every device. Gemini key is NOT synced.
 - Songs & lyrics manager: modal from Flashcards (`mm_open`): paste lyrics (.lrc ok) → saved to AFM.MS → `afRunOne` (Gemini) → Music Vocab.
 - Files: app/api/{tts,sync}.py, app/requirements.txt, app/vercel.json, scripts/edge_tts_server.py (local runner of the same functions), docs/CLOUD.md (setup steps).
@@ -101,5 +102,7 @@ lavender-mist, cherry-planner, buttercup-sky, espresso-night, pine-winter.
 - A2: real SM-2 (`afSm2(id,q)`), due cards ordered by lapses/low ease/overdue/vault count; "Je suis fatigué(e) — 2-Min Rescue" = 5 cards as cloze typing, word-order scramble or vi→fr typing.
 - A3: 4 offline roleplays (job, café, formal email, opinion), regex highlighter for subjonctif / pronoms relatifs composés / connecteurs with a 1-click tooltip, also applied to Minou's replies.
 - A4: Mistake Vault tags art/conj/spell/ff/other (auto + manual), fixed after 2 correct in a row, weekly 10-question diagnostic (`R.diag[monday]`), 8-week retention + mastery chart with data table.
+- Cloud sync: SM-2 schedule (`r:`) and Mistake Vault (`v:`) sync through `window.afRetSync` {items, apply, done}; `persist()` calls `afSyncTouch`; editing a vault entry must bump `v.mt`.
+  Desk, hist, diag, snap, rp stay per device. QA without a browser: `node qa/ret-sync-qa.cjs` (same server stack as sync-qa).
 - QA: `(cd app && python3 -m http.server 8777 &)` then `node qa/retention-qa.cjs` (SM-2 maths, sprint, dust/sweep, hooks, backup round-trip, tooltips, 10 presets × 1280/390 contrast + overflow).
 - Publishing to the artifact needs `lib/retention.js` as one extra file (509/512).
