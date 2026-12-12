@@ -477,6 +477,8 @@ const st=document.createElement("style");st.id="rt-css";st.textContent=css;docum
 Object.assign(ACT,{rt_obj:t=>{const o=document.querySelector('.rt-obj[data-o="'+t.dataset.o+'"]'),it=DESK.find(i=>i.id===t.dataset.o),on=o&&o.classList.contains("on");
  if(o){o.classList.remove("pulse");void o.getBoundingClientRect();o.classList.add("pulse");setTimeout(()=>o.classList.remove("pulse"),2400)}
  toast(on?L3("✓ Đã mở: ","✓ Unlocked: ","✓ Débloqué : ")+L3.apply(null,it.n):"🔒 "+L3.apply(null,it.n)+" — "+L3("cần "+it.pts+" điểm","needs "+it.pts+" points","demande "+it.pts+" points"))}});
+/* lets other tabs (song dictation in Musique) feed the vault */
+window.afAddMistake=addMistake;
 /* re-render the page we are on (scripts above already ran once) */
 try{if(location.hash==="#vault")tab="vault"}catch(e){}
 try{const t=curTab();if(t==="progres"||t==="salon"||t==="vault")show();else navRedraw()}catch(e){}
