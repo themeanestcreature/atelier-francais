@@ -2572,7 +2572,7 @@ const fam=n=>{n=String(n||"Nunito").replace(/['"\\]/g,"");const f=FONTS.find(x=>
 function applyAll(){const r=document.documentElement.style;
  ROLES.forEach(x=>r.setProperty("--f-"+x[0],fam(SET.font[x[0]]||FDEF[x[0]])));
  COLS.forEach(c=>r.removeProperty(c[0]));{const TH=window.AF_THEMES,id=afThemeId(),th=TH[id];Object.entries(th.v).forEach(([k,v])=>r.setProperty(k,v));document.documentElement.dataset.theme=th.mode;r.setProperty("color-scheme",th.mode);try{window.afDeco&&window.afDeco()}catch(e){}const mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.content=th.v["--bg"]}
- r.setProperty("--panel",SET.panel+"%");{const Z=Object.assign({},SZDEF,SET.sz||{});r.setProperty("--fs",Z.fs/100);r.setProperty("--bz",Z.bz/100);r.setProperty("--elz",Math.max(Z.el,1)/100);r.setProperty("--bw",Z.bw/100);r.setProperty("--rd",Z.rd/100);document.body.classList.toggle("af-noel",Z.el===0)}r.setProperty("--cardop",SET.cardop+"%");try{afFrm();afNavF()}catch(e){}
+ r.setProperty("--panel",SET.panel+"%");{const Z=Object.assign({},SZDEF,SET.sz||{});r.setProperty("--fs",Z.fs/100);r.setProperty("--bz",Z.bz/100);r.setProperty("--elz",Math.max(Z.el,1)/100);r.setProperty("--bw",Z.bw/100);r.setProperty("--rd",Z.rd/100);document.body.classList.toggle("af-noel",Z.el===0)}r.setProperty("--cardop",SET.cardop+"%");try{afFrm();afNavF()}catch(e){}try{window.afViFix&&afViFix()}catch(e){}
  const A=window.AFS;if(!A)return;A.def=A.def||JSON.parse(JSON.stringify({bg:A.bg,nav:A.nav,ttl:A.ttl,deco:A.deco,clips:A.clips}));
  Object.keys(A.def.bg).forEach(t=>{A.bg[t]=[0,1].map(i=>SET.bg[t]&&SET.bg[t][i]?SET.bg[t][i]:A.def.bg[t][i])});
  Object.keys(A.def.nav).forEach(t=>{A.nav[t]=(SET.st.nav||{})[t]||A.def.nav[t];A.ttl[t]=(SET.st.ttl||{})[t]||A.def.ttl[t];A.deco[t]=A.def.deco[t].map((v,i)=>((SET.st.deco||{})[t]||[])[i]||v)});
@@ -2638,6 +2638,36 @@ document.head.insertAdjacentHTML("beforeend",`<style>${FONTS.map(f=>`@font-face{
 :root{--f-logo:"AFF Kuigaf";--f-title:"AFF Kuigaf";--f-sub:"AFF Marline";--f-fr:"AFF NCL Gasdrifo";--f-quote:"AFF Milven";--f-script:"AFF Centralwell";--f-num:"AFF Grenouille";--f-disp:"AFF Maisty";--f-body:Nunito}
 html body{font-family:var(--f-body),Nunito,system-ui,sans-serif}</style>`);
 applyAll();
+
+/* ================= DẤU TIẾNG VIỆT CHO FONT TRANG TRÍ =================
+   Nhiều font trang trí không có chữ có dấu (ế, ữ, đ…), nên trình duyệt ghép chữ từ font khác giữa một từ.
+   Khi chữ trong một phần tử cần ký tự mà font của nó thiếu, cả phần tử đổi sang một font cùng kiểu có đủ dấu:
+   b = đậm (Fraunces), h = viết tay tròn (Dancing Script), s = script mảnh (Great Vibes), t = mảnh (Cormorant Garamond).
+   Bảng ký tự thiếu được đo từ file font (fontTools). Thêm font mới vào LIB.fonts thì đo lại và thêm vào AFVI. */
+(function(){
+ const AFVI={"Peachy Naughty": ["h", "àáâãäæçèéêëìíîïòóôõöùúûüýÿăđĩœũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹÀÁÂÃÄÆÇÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜÝŸĂĐĨŒŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Kuigaf": ["b", "ăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Maisty": ["b", "ăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Transcity": ["b", "àáâãäæçèéêëìíîïòóôõöùúûüýÿăđĩœũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹÀÁÂÃÄÆÇÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜÝŸĂĐĨŒŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Marline": ["h", "ăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹĂĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Grenouille": ["t", "ăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹĂĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Brittany": ["t", "ăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹĂĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "NCL Gasdrifo": ["t", "ăđĩœũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹŸĂĐĨŒŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Milven": ["t", "ăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỵỷỹĂĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỴỶỸ"], "Centralwell": ["s", "ăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹĂĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Ralphie Brown": ["t", "ăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹŸĂĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Kiss Me": ["s", "ăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹĂĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "MTF Under Your Skin": ["s", "ăđĩœũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹŸĂĐĨŒŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Sweet Janet": ["s", "àáâãäæçèéêëìíîïòóôõöùúûüýÿăđĩœũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹÀÁÂÃÄÆÇÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜÝŸĂĐĨŒŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Loveletters": ["t", "àáâãäçèéêëìíîïòóôõöùúûüýÿăđĩœũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹÀÁÂÃÄÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜÝŸĂĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"], "Curly": ["t", "àáâãäæçèéêëìíîïòóôõöùúûüýÿăđĩœũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹÀÁÂÃÄÆÇÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜÝŸĂĐĨŒŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"]};
+ const SUB={b:['"Fraunces",serif',"800"],h:['"Dancing Script",cursive',"600"],s:['"Great Vibes",cursive',"400"],t:['"Cormorant Garamond",serif',"600"]};
+ if(!document.getElementById("af-vi-fonts")){const l=document.createElement("link");l.id="af-vi-fonts";l.rel="stylesheet";
+  l.href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Dancing+Script:wght@500;600&family=Great+Vibes&display=swap";document.head.appendChild(l)}
+ const SEL=".logo,.sub,.fx,.af-disp,.af-num,#nav button,#v button,.hdr-r button,[style*='font-family'],[style*='--f-']";
+ const first=ff=>{const m=/^\s*"?([^",]+)"?/.exec(ff||"");return m?m[1].trim().replace(/^AFF /,""):""};
+ function check(el){
+  if(el.dataset.afvi){el.style.removeProperty("font-family");el.style.removeProperty("font-weight");
+   if(el.dataset.afviO)el.style.setProperty("font-family",el.dataset.afviO);if(el.dataset.afviW)el.style.setProperty("font-weight",el.dataset.afviW);
+   delete el.dataset.afvi;delete el.dataset.afviO;delete el.dataset.afviW}
+  const t=el.textContent;if(!t||!/[^\x00-\x7f]/.test(t))return;
+  const f=AFVI[first(getComputedStyle(el).fontFamily)];if(!f)return;
+  let need=false;for(const ch of t){if(f[1].indexOf(ch)>=0){need=true;break}}if(!need)return;
+  const sb=SUB[f[0]];el.dataset.afvi=f[0];
+  if(el.style.fontFamily)el.dataset.afviO=el.style.fontFamily;if(el.style.fontWeight)el.dataset.afviW=el.style.fontWeight;
+  el.style.setProperty("font-family",sb[0],"important");if(f[0]==="b")el.style.setProperty("font-weight",sb[1],"important")}
+ let tm=0;
+ function run(){tm=0;document.querySelectorAll(SEL).forEach(check)}
+ window.afViFix=function(){if(!tm)tm=setTimeout(run,120)};
+ new MutationObserver(window.afViFix).observe(document.body,{childList:true,subtree:true,characterData:true});
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(window.afViFix);
+ window.afViFix();
+})();
 
 /* ================= TRỢ LÝ NHẠC ================= */
 const M=()=>window.AFM;
