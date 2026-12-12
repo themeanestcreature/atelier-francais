@@ -1339,7 +1339,52 @@ const POB=[{"u": 1, "t": "Être différents et vivre ensemble, c'est possible ?"
 let XS={ex:0,part:"co",real:false,plays:{},res:{},t0:{},pe:"",pefb:null,pebusy:false,ans:{}};
 function xSave(){$$('#v input[name^="x-"]').forEach(e=>{if(e.checked)XS.ans[e.name]=e.value});$$('#v input[type=text][id^="x-"]').forEach(e=>{XS.ans["#"+e.id]=e.value})}
 function xRestore(){Object.keys(XS.ans).forEach(k=>{if(k[0]==="#"){const e=document.getElementById(k.slice(1));if(e)e.value=XS.ans[k]}else{const e=document.querySelector(`#v input[name="${k}"][value="${XS.ans[k]}"]`);if(e)e.checked=true}})}
-const xEx=()=>DELF[XS.ex];
+/* Đề B1 do Minou soạn: lưu tối đa 6 đề trong S.xgen, đồng bộ cùng tiến độ */
+const XGMAX=6;
+const xAll=()=>DELF.concat(Array.isArray(S.xgen)?S.xgen:[]);
+const xEx=()=>{const a=xAll();if(!(XS.ex>=0&&XS.ex<a.length))XS.ex=0;return a[XS.ex]};
+function xFresh(){XS.part="co";XS.plays={};XS.res={};XS.t0={};XS.ans={};XS.pe="";XS.pefb=null;XS.pebusy=false}
+function xOpen(i){stopSpeak();XS.ex=i;xFresh();vThi();window.scrollTo({top:0})}
+function xDel(i){const g=S.xgen||[],k=i-DELF.length,ex=g[k];if(!ex)return;if(!confirm(L3("Xoá đề này? Điểm của đề cũng bị xoá.","Delete this exam? Its scores go too.","Supprimer ce sujet ? Ses notes aussi.")))return;g.splice(k,1);S.xgen=g;if(S.xres)Object.keys(S.xres).forEach(x=>{if(x.indexOf(ex.id)===0)delete S.xres[x]});save();XS.ex=0;xFresh();vThi()}
+function xGenBox(){const n=(S.xgen||[]).length,full=n>=XGMAX;
+ return`<details class="card" style="margin-top:14px" ${XS.gopen?"open":""}><summary data-act="xgopen"><b data-notr>${L3("✦ Soạn đề mới","✦ New exam","✦ Nouveau sujet")}</b> <span class="mu" data-notr>${L3("Minou soạn một đề đủ 4 phần theo khuôn đề mẫu","Minou writes a full 4-part exam in the sample's format","Minou rédige un sujet complet en 4 parties")} · ${n}/${XGMAX}</span></summary>
+ <p class="mu" data-notr>${L3("3 bài nghe, 2 bài đọc, 1 đề viết, 3 phần nói. Gợi ý chủ đề hoặc để trống.","3 listening documents, 2 reading tasks, 1 writing task, 3 speaking parts. Suggest a theme or leave it empty.","3 documents oraux, 2 exercices de lecture, 1 sujet écrit, 3 parties orales. Propose un thème ou laisse vide.")}${full?" "+L3("Đã đủ 6 đề, xoá bớt một đề để soạn tiếp.","You have 6 exams; delete one to make another.","Tu as 6 sujets ; supprimes-en un pour continuer."):""}</p>
+ <div class="row"><input type="text" id="xgt" value="${esc(XS.gth||"")}" placeholder="${esc(L3("vd: môi trường, việc làm, du lịch…","e.g. environment, work, travel…","ex. : environnement, travail, voyage…"))}" aria-label="${esc(L3("Chủ đề đề thi","Exam theme","Thème du sujet"))}" data-notr><button class="pri" data-act="xgen" data-notr ${XS.gbusy||full?"disabled":""}>${XS.gbusy?L3("Minou đang soạn… (~1 phút)","Minou is writing… (~1 min)","Minou rédige… (~1 min)"):L3("Soạn đề","Write exam","Rédiger")}</button></div>${XS.gerr?`<p class="no">${esc(XS.gerr)}</p>`:""}</details>`}
+function xPick(){const a=xAll();if(a.length<2&&!(S.xgen||[]).length)return"";
+ return`<div class="chips" style="margin-top:8px">${a.map((e,i)=>`<button data-act="xex" data-i="${i}" class="${XS.ex===i?"on":""}" data-notr>${esc(e.t)}</button>`).join("")}</div>${XS.ex>=DELF.length?`<div class="row"><span class="sp"></span><button class="ghost" data-act="xdel" data-i="${XS.ex}" data-notr>${L3("Xoá đề này","Delete this exam","Supprimer ce sujet")}</button></div>`:""}`}
+const XKS=["mc","vf","sa","vfj"];
+function xFixQ(q){if(!q||typeof q!=="object"||!XKS.includes(q.k)||typeof q.q!=="string"||!q.q.trim())return null;
+ const o={k:q.k,q:q.q.trim(),p:Math.max(.5,Math.min(3,+q.p||1))};if(typeof q.n==="string"&&q.n.trim())o.n=q.n.trim();
+ if(q.k==="mc"){if(!Array.isArray(q.o)||q.o.length<3)return null;o.o=q.o.slice(0,4).map(String);o.a=+q.a;if(!(o.a>=0&&o.a<o.o.length))return null}
+ else{const a=+q.a;if(q.k==="vf"&&!(a>=0&&a<=2))return null;if(q.k==="vfj"&&!(a===0||a===1))return null;if(q.k!=="sa")o.a=a}
+ if(q.k==="sa"||q.k==="vfj"){const acc=(Array.isArray(q.acc)?q.acc:[]).map(x=>String(x).trim()).filter(x=>x.length>1);if(!acc.length)return null;o.acc=acc.slice(0,6);o.m=String(q.m||acc[0])}
+ return o}
+const xArr=(v,n)=>Array.isArray(v)?v.filter(x=>typeof x==="string"&&x.trim()).slice(0,n):[];
+const xPair=v=>Array.isArray(v)?v.filter(x=>Array.isArray(x)&&x.length>=2&&x[0]&&x[1]).map(x=>[String(x[0]),String(x[1])]):[];
+function xBuild(a,b,th){
+ const co=(Array.isArray(a.co)?a.co:[]).slice(0,3).map(d=>({t:String(d.t||""),note:String(d.note||""),lines:xPair(d.lines),qs:(Array.isArray(d.qs)?d.qs:[]).map(xFixQ).filter(Boolean)})).filter(d=>d.t&&d.lines.length&&d.qs.length>=3);
+ const e1=(a.ce||{}).ex1||{},e2=(a.ce||{}).ex2||{};
+ const cs=(Array.isArray(e1.cs)?e1.cs:[]).slice(0,3).map(c=>({n:String(c.n||""),d:xPair(c.d)})).filter(c=>c.n&&c.d.length),rows=xArr(e1.rows,6);
+ const ans=cs.map((c,ci)=>rows.map((r,ri)=>{const v=((e1.ans||[])[ci]||[])[ri];return v===1||v===true||v==="1"?1:0}));
+ const qs2=(Array.isArray(e2.qs)?e2.qs:[]).map(xFixQ).filter(Boolean),txt=xArr(e2.text,8);
+ const pe=b.pe||{},po=b.po||{};
+ const ex={id:"g"+Date.now().toString(36),t:"",src:"Minou",gen:dayS(),th:th||"",co,
+  ce:{ex1:{p:10,intro:String(e1.intro||""),cs,rows,ans,n:rows.map((_,i)=>String((e1.n||[])[i]||""))},ex2:{p:15,title:String(e2.title||""),src:String(e2.src||""),text:txt,side:String(e2.side||""),qs:qs2}},
+  pe:{t:String(pe.t||"Essai"),fr:String(pe.fr||""),vn:String(pe.vn||""),n:160,x:180,crit:DELF[0].pe.crit},
+  po:{ent:xArr(po.ent,6),rp:xPair(po.rp).slice(0,3),pv:xPair(po.pv).slice(0,3)}};
+ const ok=co.length===3&&cs.length>=2&&rows.length>=3&&e1.intro&&txt.length>=2&&qs2.length>=5&&ex.pe.fr.length>20&&ex.po.ent.length>=2&&ex.po.rp.length&&ex.po.pv.length;
+ if(!ok)return null;const n=(S.xgen||[]).length+1;ex.t=L3("Đề Minou "+n,"Minou exam "+n,"Sujet Minou "+n)+(th?" · "+th:"");return ex}
+const XQFMT='Types de questions autorisés (JSON): {"k":"mc","q":"…","o":["A","B","C"],"a":0,"p":1,"n":"…"} | {"k":"vf","q":"affirmation","a":0,"p":1,"n":"…"} (a: 0 Vrai, 1 Faux, 2 On ne sait pas) | {"k":"vfj","q":"affirmation","a":1,"acc":["mots-clés de la citation"],"m":"citation exacte du texte","p":1.5,"n":"…"} (a: 0 Vrai, 1 Faux) | {"k":"sa","q":"question ouverte courte","acc":["mot-clé accepté","variante"],"m":"réponse modèle","p":1,"n":"…"}. "n" = courte explication pour l\'étudiante (en vietnamien) qui cite le passage utile ou signale le piège. Les mots-clés acc sont courts (1 à 3 mots) et apparaissent dans toute bonne réponse.';
+async function xGen(){if(XS.gbusy)return;if((S.xgen||[]).length>=XGMAX)return;const inp=$("#xgt"),th=((inp&&inp.value)||"").trim().slice(0,60);XS.gth=th;XS.gbusy=true;XS.gerr="";XS.gopen=true;vThi();
+ const T=th?"Thème général du sujet : « "+th+" » (varie les angles d'un document à l'autre).":"Choisis des thèmes variés de la vie quotidienne et de la société (pas de thème déjà vu : voyage de Paul, échange de logements, Mexico, droits de l'enfant).";
+ const base="Tu es concepteur officiel de sujets du DELF B1 tous publics (France Éducation international). Rédige un NOUVEAU sujet original, au niveau B1 réel, pour une étudiante vietnamienne. "+T+" Réponds UNIQUEMENT en JSON valide, sans texte autour. Tout le contenu d'examen est en français. ";
+ const pA=base+"Partie 1 et 2 : compréhension de l'oral et des écrits. Format: {\"co\":[3 documents {\"t\":\"Document 1 · titre\",\"note\":\"consigne de passation en vietnamien (temps de lecture, 2 écoutes)\",\"lines\":[[\"locuteur\",\"réplique\"],…],\"qs\":[questions]}],\"ce\":{\"ex1\":{\"intro\":\"situation : choisir entre plusieurs offres\",\"cs\":[2 ou 3 offres {\"n\":\"nom\",\"d\":[[\"rubrique\",\"texte de 2 à 3 phrases\"],…4 rubriques]}],\"rows\":[5 critères à vérifier],\"ans\":[pour chaque offre, 5 valeurs 1 (convient) ou 0 (ne convient pas)],\"n\":[5 explications en vietnamien]},\"ex2\":{\"title\":\"titre de l'article\",\"src\":\"source fictive vraisemblable\",\"text\":[4 paragraphes, 350 à 450 mots au total],\"side\":\"\",\"qs\":[9 à 11 questions]}}}. Document 1 : dialogue de la vie quotidienne (8 à 12 répliques), 5 à 6 questions. Document 2 : extrait de radio informatif (6 à 8 phrases), 5 questions. Document 3 : reportage ou interview plus long (12 à 16 phrases réparties en 4 à 6 répliques), 8 à 10 questions. Les réponses doivent être vérifiables dans le texte, avec au moins un piège réaliste par document. Total oral ≈ 25 points. "+XQFMT;
+ const pB=base+"Parties 3 et 4 : production écrite et production orale. Format: {\"pe\":{\"t\":\"Essai, Lettre ou Article\",\"fr\":\"consigne complète en français (160 mots minimum)\",\"vn\":\"pistes et structures utiles, en vietnamien\"},\"po\":{\"ent\":[5 questions d'entretien dirigé],\"rp\":[[\"titre\",\"situation d'interaction en 2 à 3 phrases, avec le rôle de l'examinateur\"],2 situations],\"pv\":[[\"titre du document\",\"court texte déclencheur de 80 à 120 mots\"],2 documents]}}.";
+ try{const[a,b]=await Promise.all([ask(pA),ask(pB)]);const ex=xBuild(a||{},b||{},th);
+  if(!ex)XS.gerr=L3("Minou chưa soạn đúng định dạng, thử lại nhé.","Minou's format was off, try again.","Format incorrect, réessaie.");
+  else{S.xgen=(S.xgen||[]).concat([ex]).slice(-XGMAX);save();bumpDay();XS.ex=DELF.length+S.xgen.length-1;xFresh();XS.gopen=false;XS.gth="";toast(L3("Đề mới đã sẵn sàng","Your new exam is ready","Ton nouveau sujet est prêt"))}}
+ catch(e){XS.gerr=askErr(e)}
+ XS.gbusy=false;if(curTab()==="thi")vThi()}
 function xTimer(){const p=XS.part;if(!XS.t0[p])return"";const left=XP[p][2]*60-Math.floor((Date.now()-XS.t0[p])/1000);return left>0?`⏱ còn ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`:"⏱ hết giờ"}
 setInterval(()=>{const e=$("#xtm");if(e)e.textContent=xTimer()},1000);
 function xQ(q,id,done){
@@ -1380,7 +1425,7 @@ function poBank(){const ui=XS.pou||0,u=POB[ui],d=S.pod||{},dr=XS.pod;let n=0,t=0
  <ol style="padding-left:20px">${u.q.map((q,i)=>`<li style="margin:8px 0"><span lang="fr">${esc(q)}</span> ${d[u.u+":"+i]?'<span class="done">✓ đã luyện</span>':""}<div class="row" style="margin:4px 0 0"><button data-act="poask" data-u="${ui}" data-i="${i}" style="padding:3px 12px;font-size:calc(13.5px*var(--fs,1))">Luyện với Minou</button><button class="ghost" data-act="askm" data-q="${esc("Gợi ý dàn ý (3 ý chính, mỗi ý 1 ví dụ) và 8 cụm từ tiếng Pháp hữu ích để trả lời câu hỏi nói DELF B1 này, đừng viết bài mẫu hoàn chỉnh: « "+q+" »")}" style="padding:3px 12px;font-size:calc(13.5px*var(--fs,1))">Xin dàn ý</button></div></li>`).join("")}</ol></div>`}
 function vThi(){
  xSave();const ex=xEx(),p=XS.part,r=XS.res[p];if((p==="co"||p==="ce")&&!XS.t0[p])XS.t0[p]=Date.now();
- const head=`<div class="ttl">${DZ}<h2>Thi DELF B1</h2></div><p class="mu">${esc(ex.t)} · nguồn: <i>${esc(ex.src)}</i>. Đủ 4 phần, đúng format và barème chính thức. Điểm liệt mỗi phần: 5/25; đậu: 50/100.</p>
+ const head=`<div class="ttl">${DZ}<h2>Thi DELF B1</h2></div><p class="mu">${esc(ex.t)} · nguồn: <i>${esc(ex.src)}</i>. Đủ 4 phần, đúng format và barème chính thức. Điểm liệt mỗi phần: 5/25; đậu: 50/100.</p>${xPick()}${xGenBox()}
  <div class="seg">${Object.keys(XP).map(k=>`<button data-act="xpart" data-k="${k}" class="${p===k?"on":""}">${XP[k][0]}${S.xres&&S.xres[ex.id+k]!=null?" · "+S.xres[ex.id+k]:""}</button>`).join("")}</div>${penBar()}`;
  let body="";
  if(p==="co"){
@@ -1963,7 +2008,7 @@ const ACT={
  pdplay:()=>speak(PG.dk,.95),pdslow:()=>speak(PG.dk,.7),pdnext:()=>{pgNew();vPen();setTimeout(()=>speak(PG.dk,.95),300)},pdchk:()=>pDict(),
  pint:t=>{const it=PG.it;if(it.done)return;it.pick=+t.dataset.i;it.done=true;PG.n++;if(it.pick===it.k){PG.sc++;bumpDay()}vPen()},pintn:()=>{pgNew();vPen()},
  prl:t=>{PG.lk.sel=+t.dataset.i;vPen()},prr:t=>{if(PG.lk.sel<0)return toast("Chạm từ tiếng Pháp trước");relLink(PG.lk.sel,+t.dataset.j)},prln:()=>{pgNew();vPen()},
- pou:t=>{XS.pou=+t.dataset.i;vThi()},porand:()=>{const ui=Math.random()*POB.length|0,i=Math.random()*POB[ui].q.length|0;XS.pod={ui,i,u:POB[ui].u};XS.pou=ui;vThi()},poask:t=>{const ui=+t.dataset.u,i=+t.dataset.i,u=POB[ui];S.pod=S.pod||{};S.pod[u.u+":"+i]=1;bumpDay();CUR="minou";openDock();C().mode="ask";chatDraw();chatSend(poPrompt(u,u.q[i]));vThi()},xpart:t=>{XS.part=t.dataset.k;stopSpeak();vThi();window.scrollTo({top:0})},xreal:t=>{XS.real=t.checked;XS.plays={};vThi()},xplay:t=>xPlay(+t.dataset.i),xslow:t=>xPlay(+t.dataset.i,.75),xstop:()=>stopSpeak(),xsub:()=>xSubmit(),
+ pou:t=>{XS.pou=+t.dataset.i;vThi()},porand:()=>{const ui=Math.random()*POB.length|0,i=Math.random()*POB[ui].q.length|0;XS.pod={ui,i,u:POB[ui].u};XS.pou=ui;vThi()},poask:t=>{const ui=+t.dataset.u,i=+t.dataset.i,u=POB[ui];S.pod=S.pod||{};S.pod[u.u+":"+i]=1;bumpDay();CUR="minou";openDock();C().mode="ask";chatDraw();chatSend(poPrompt(u,u.q[i]));vThi()},xpart:t=>{XS.part=t.dataset.k;stopSpeak();vThi();window.scrollTo({top:0})},xreal:t=>{XS.real=t.checked;XS.plays={};vThi()},xplay:t=>xPlay(+t.dataset.i),xslow:t=>xPlay(+t.dataset.i,.75),xstop:()=>stopSpeak(),xsub:()=>xSubmit(),xex:t=>xOpen(+t.dataset.i),xdel:t=>xDel(+t.dataset.i),xgen:()=>xGen(),xgopen:()=>{XS.gopen=!XS.gopen},
  xreset:()=>{const p=XS.part;delete XS.res[p];delete XS.t0[p];XS.plays={};Object.keys(XS.ans).forEach(k=>{if(k.replace("#","").startsWith("x-"+(p==="ce"?"ce":"co"))||(p==="ce"&&k.startsWith("x-t-")))delete XS.ans[k]});$$("#v input").forEach(e=>{if(e.type==="text")e.value="";else e.checked=false});vThi()},xpefix:()=>xPeFix(),
  vgo:()=>{const v=$("#vq").value.trim();if(!v)return;VS.q=v;const hit=VERBS.find(x=>nrm(x.inf)===nrm(v));openVerb(hit?hit.inf:v.toLowerCase())},
  vg:t=>{VS.g=t.dataset.g;VS.q=($("#vq")||{}).value||"";vVerbes()},
