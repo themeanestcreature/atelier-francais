@@ -788,7 +788,7 @@ function mark(key,ok){if(ok){if(S.miss[key]){S.miss[key]--;if(!S.miss[key])delet
 const TABS=[["progres","Tiến độ"],["verbes","Chia động từ"],["grammaire","Ngữ pháp"],["exercices","Luyện tập"],["flash","Thẻ thông minh"],["ecoute","Nghe"],["ecriture","Viết"],["thi","Thi B1"],["salon","Salon"],["musique","Nhạc"],["beaux","Beaux mots"],["reglages","Cài đặt"]];
 let tab="verbes";
 function show(t){if(t&&t!==tab){tab=t;stopSpeak();if(location.hash!=="#"+t)location.hash=t}
- $("#nav").innerHTML=TABS.map(x=>`<button data-act="tab" data-t="${x[0]}" class="${x[0]===tab?"on":""}">${window.TST&&TST[x[0]]?`<img class="nst" src="${window.stU?stU(TST[x[0]]):"st/"+TST[x[0]]+".png"}" alt="">`:`<svg aria-hidden="true"><use href="#daisy"/></svg>`}${x[1]}</button>`).join("");
+ $("#nav").innerHTML=TABS.map(x=>`<button data-act="tab" data-t="${x[0]}" class="${x[0]===tab?"on":""}">${window.TST&&TST[x[0]]?`<img class="nst" src="${window.stU?stU(TST[x[0]]):"st/"+TST[x[0]]+".png"}" alt="">`:`<svg aria-hidden="true"><use href="#daisy"/></svg>`}${x[1]}</button>`).join("");try{window.afNavCenter&&afNavCenter()}catch(e){}
  ({flash:()=>{if(window.vFlash)vFlash();else $("#v").innerHTML='<p class="mu">Đang mở…</p>'},verbes:vVerbes,grammaire:vGram,exercices:vPrac,ecoute:vListen,ecriture:vWrite,thi:vThi,salon:vSalon,musique:()=>{if(window.vMus)vMus();else $("#v").innerHTML='<p class="mu">Đang mở máy hát…</p>'},progres:()=>{if(window.vProg)vProg();else $("#v").innerHTML='<p class="mu">Đang mở…</p>'},beaux:()=>{if(window.vBeaux)vBeaux();else $("#v").innerHTML='<p class="mu">Đang mở…</p>'},vault:()=>{if(window.vVault)vVault()},reglages:()=>{if(window.vSet)vSet();else $("#v").innerHTML='<p class="mu">Đang mở…</p>'}})[tab]();try{mUI()}catch(e){}try{afDeco()}catch(e){}}
 /* ====================== VERBES ====================== */
 const VS={q:"",g:"all",open:null,hide:false,ai:null};
@@ -2246,6 +2246,11 @@ nav button.on .nst{animation:afFlut 2.4s ease-in-out infinite}
 .pg-frame{display:inline-grid;place-items:center;width:150px;height:150px;background:var(--pgframe,url(st/092-14.png)) center/contain no-repeat}
 .pg-frame .pg-big{font-size:calc(42px*var(--fs,1))}
 @media (prefers-reduced-motion:reduce){nav button.on .nst{animation:none}}
+/* thanh 12 tab: từ iPad trở lên xuống hàng thay vì giấu nút ở bên phải; điện thoại vẫn vuốt ngang, mép mờ báo còn nút */
+@media (min-width:641px){nav#nav{flex-wrap:wrap;justify-content:center;overflow:visible;row-gap:6px}}
+@media (min-width:641px) and (max-width:1100px){nav#nav button{padding:7px 11px}}
+@media (max-width:640px){nav#nav{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 28px),transparent)}}
+@media (pointer:coarse){nav#nav button{min-height:44px}}
 /* Beaux mots */
 .bm-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin:12px 0 18px}
 @media (max-width:640px){.bm-hero{grid-template-columns:minmax(0,1fr)}}
@@ -2910,7 +2915,9 @@ function setSlot(p,v){if(p.k==="bg"){SET.bg[p.t]=SET.bg[p.t]||[null,null];const 
  else if(p.k==="frmp"||p.k==="frmc"){SET.frm[p.k==="frmp"?"pimg":"cimg"]=v==="none"?"":v;if(v==="none")SET.frm[p.k==="frmp"?"page":"card"]="none"}
  else SET.st[p.k]=v;
  saveSet();applyAll();try{document.getElementById("afdeco").innerHTML="";window.afDecoReset&&afDecoReset();afDeco()}catch(e){}navRedraw()}
-function navRedraw(){const n=$("#nav");if(!n)return;n.innerHTML=TABS.map(x=>`<button data-act="tab" data-t="${x[0]}" class="${x[0]===curTab()?"on":""}">${TST[x[0]]&&stU(TST[x[0]])?`<img class="nst" src="${esc(stU(TST[x[0]]))}" alt="">`:x[0]==="reglages"?`<svg aria-hidden="true"><use href="#i-spark"/></svg>`:`<svg aria-hidden="true"><use href="#daisy"/></svg>`}${x[1]}</button>`).join("")}
+function navRedraw(){const n=$("#nav");if(!n)return;n.innerHTML=TABS.map(x=>`<button data-act="tab" data-t="${x[0]}" class="${x[0]===curTab()?"on":""}">${TST[x[0]]&&stU(TST[x[0]])?`<img class="nst" src="${esc(stU(TST[x[0]]))}" alt="">`:x[0]==="reglages"?`<svg aria-hidden="true"><use href="#i-spark"/></svg>`:`<svg aria-hidden="true"><use href="#daisy"/></svg>`}${x[1]}</button>`).join("");try{window.afNavCenter&&afNavCenter()}catch(e){}}
+/* điện thoại: thanh tab vuốt ngang, luôn đưa tab đang mở vào giữa để không bị khuất */
+window.afNavCenter=function(){const n=$("#nav");if(!n)return;requestAnimationFrame(()=>{const on=n.querySelector("button.on");if(!on||n.scrollWidth<=n.clientWidth+2)return;const a=n.getBoundingClientRect(),b=on.getBoundingClientRect();n.scrollLeft+=(b.left+b.width/2)-(a.left+a.width/2)})};
 async function upFont(files){for(const f of files){const name=f.name.replace(/\.[^.]+$/,"").replace(/[^\w\s-]/g,"").trim()||"Font";const a={id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind:"font",name,blob:f};try{const ff=new FontFace("AFU "+name,await f.arrayBuffer());await ff.load();document.fonts.add(ff)}catch(e){toast("Không đọc được font "+f.name);continue}await aPut(a);UA.push(a);AFU[a.id]=URL.createObjectURL(f)}toast("Đã thêm font");vSet()}
 async function upBg(files){for(const f of files){if(!/^image\//.test(f.type))continue;const b=await shrink(f,2000,"image/jpeg");const a={id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind:"bg",name:f.name,blob:b};await aPut(a);UA.push(a);AFU[a.id]=URL.createObjectURL(b)}toast("Đã thêm ảnh nền. Bấm một ô nền rồi chọn ảnh của bạn.");vSet()}
 function loadImg(blob){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error("Không đọc được ảnh"));im.src=URL.createObjectURL(blob)})}
