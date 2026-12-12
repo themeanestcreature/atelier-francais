@@ -3321,11 +3321,13 @@ function buildGram(){const out=[];
  return out}
 /* ---- Music Vocab: built only from analysed songs ---- */
 function songs(){try{return(window.AFM&&AFM.MS&&AFM.MS.songs)||[]}catch(e){return[]}}
+const NL=new WeakMap();/* normalised lyric lines, computed once per song (was recomputed for every card: O(cards x lines) nrm2 calls froze the tab) */
+function nLines(s){const ls=s.lines||[];let c=NL.get(s);if(!c||c.n!==ls.length||c.ref!==ls){c={n:ls.length,ref:ls,a:ls.map(x=>typeof x==="string"&&x!=="♪"?nrm2(x):null)};NL.set(s,c)}return c.a}
 function ctxFor(term,sid,title){const L=songs();if(!L.length)return null;
  const parts=String(term).split(/[…\.]{1,3}|\(|\)|qqn|qqch|\//).map(x=>x.replace(/^(un|une|le|la|les|l’|l'|se|s’|s'|d’|de|des|du)\s+/i,"").trim()).filter(x=>x.length>=3).sort((a,b)=>b.length-a.length);if(!parts.length)return null;
  const pat=parts[0],n=nrm2(pat),re=new RegExp("(^|[^a-z])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/[’']/g,"[’' ]")+"([^a-z]|$)"),stem=n.length>=6&&!/\s/.test(n)?new RegExp("(^|[^a-z])"+n.slice(0,-2).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")):null;
  const pri=L.slice().sort((a,b)=>((b.id===sid||(title&&b.title&&title.includes(b.title)))?1:0)-((a.id===sid||(title&&a.title&&title.includes(a.title)))?1:0));
- for(const pass of[re,stem]){if(!pass)continue;for(const s of pri){const ls=s.lines||[];for(let i=0;i<ls.length;i++){if(typeof ls[i]==="string"&&ls[i]!=="♪"&&pass.test(nrm2(ls[i]))){const tr=s.an&&s.an.tr&&s.an.tr[i];return{line:ls[i],vi:(tr&&tr.vi)||"",title:s.title||"",artist:s.artist||""}}}}}
+ for(const pass of[re,stem]){if(!pass)continue;for(const s of pri){const ls=s.lines||[],nl=nLines(s);for(let i=0;i<ls.length;i++){if(nl[i]!==null&&pass.test(nl[i])){const tr=s.an&&s.an.tr&&s.an.tr[i];return{line:ls[i],vi:(tr&&tr.vi)||"",title:s.title||"",artist:s.artist||""}}}}}
  return null}
 function buildMusic(){const out=[],seen=new Set(),M=S.mus||{};
  const add=(o)=>{const k=nrm2(o.f);if(!k||seen.has(k))return;seen.add(k);o.deck="music";o.id="m:"+hsh(o.f);o.sf=o.f;o.fl=1;o.ctx=ctxFor(o.f,o.sid,o.src);o.sx=o.x;out.push(mk(o))};
