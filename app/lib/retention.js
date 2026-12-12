@@ -17,10 +17,14 @@ let R={v:1,created:Date.now(),sm:{},vault:[],hist:{},diag:{},snap:{},lastReview:
 try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&typeof r==="object")R=Object.assign(R,r)}catch(e){}
 ["sm","hist","diag","snap","rp"].forEach(k=>{if(!R[k]||typeof R[k]!=="object"||Array.isArray(R[k]))R[k]={}});
 if(!Array.isArray(R.vault))R.vault=[];
+if(!R.hx||typeof R.hx!=="object"||Array.isArray(R.hx))R.hx={};
+if(typeof R.dev!=="string"||!/^[a-z0-9]{6,12}$/.test(R.dev)){const a=new Uint8Array(6);try{crypto.getRandomValues(a)}catch(e){a.forEach((_,i)=>a[i]=Math.random()*256)}R.dev=[...a].map(x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("")+"0"}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(R));try{window.afSyncTouch&&afSyncTouch()}catch(x){}}catch(e){try{toast(L3("Không lưu được trên trình duyệt này","Could not save in this browser","Impossible d’enregistrer dans ce navigateur"))}catch(x){}}};
 
 /* ---------------------------------------------------------------- SM-2 */
-function hit(ok){const k=ymd(new Date()),h=R.hist[k]||(R.hist[k]={n:0,ok:0});h.n++;if(ok)h.ok++}
+function hit(ok){const k=ymd(new Date()),h=R.hist[k]||(R.hist[k]={n:0,ok:0});h.n++;if(ok)h.ok++;h.t=Date.now()}
+/* one day of answers, this device + the ones synced from your other devices */
+function dayH(k){let n=0,ok=0;const a=R.hist[k];if(a){n+=a.n|0;ok+=a.ok|0}Object.keys(R.hx).forEach(d=>{const b=R.hx[d]&&R.hx[d][k];if(b){n+=b.n|0;ok+=b.ok|0}});return n?{n,ok}:null}
 function sm2(id,q){const s=R.sm[id]||(R.sm[id]={ef:2.5,n:0,iv:0,due:0,lapses:0,seen:0}),now=Date.now();
  if(q>=3){s.iv=s.n===0?1:s.n===1?6:Math.max(1,Math.round(s.iv*s.ef));s.n++}else{s.n=0;s.iv=1;s.lapses++}
  s.ef=Math.max(1.3,Math.round((s.ef+.1-(5-q)*(.08+(5-q)*.02))*100)/100);s.seen++;s.last=now;s.due=q>=3?now+s.iv*DAY:now+6e5;
@@ -32,7 +36,7 @@ function masteredIds(){const set=new Set();
  try{const st=(JSON.parse(localStorage.getItem("af-flash-v1")||"{}")).st||{};Object.keys(st).forEach(k=>{if(st[k]==="m")set.add(k)})}catch(e){}
  return set}
 const lessonsDone=()=>{try{return Object.keys(S.done||{}).filter(k=>S.done[k]>0).length}catch(e){return 0}};
-function snapshot(){R.snap[wkOf(new Date())]=masteredIds().size}
+function snapshot(){const w=wkOf(new Date()),v=masteredIds().size;if(R.snap[w]!==v){R.snap[w]=v;(R.snapT||(R.snapT={}))[w]=Date.now()}}
 
 /* ---------------------------------------------------------------- Mistake Vault */
 const TAGS={art:["Giống / mạo từ","Gender / article","Genre / article"],conj:["Chia động từ","Conjugation","Conjugaison"],spell:["Chính tả","Spelling","Orthographe"],ff:["Từ dễ nhầm","False friend","Faux ami"],other:["Khác","Other","Autre"]};
@@ -57,9 +61,9 @@ const VN=/[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệ�
 function addMistake(o){if(!o||!o.back||!o.front)return;const id=hsh(String(o.src||"")+"|"+o.front+"|"+o.back),now=Date.now();
  let v=R.vault.find(x=>x.id===id);
  if(v){v.cnt++;v.last=now;v.streak=0;v.fixed=false;if(o.typed)v.typed=o.typed}
- else{R.vault.push({id,ts:now,last:now,front:String(o.front).slice(0,300),back:String(o.back).slice(0,200),hint:o.hint||"",ex:o.ex||"",typed:String(o.typed||"").slice(0,120),src:o.src||"x",
+ else{R.vault.push(v={id,ts:now,last:now,front:String(o.front).slice(0,300),back:String(o.back).slice(0,200),hint:o.hint||"",ex:o.ex||"",typed:String(o.typed||"").slice(0,120),src:o.src||"x",
    tag:o.tag||classify(o),cnt:1,streak:0,fixed:false,cid:o.cid||"",mode:o.mode||(VN.test(o.back)?"reveal":"type")});if(R.vault.length>600)R.vault.splice(0,R.vault.length-600)}
- persist()}
+ persist();return v}
 function vaultOk(id){const v=R.vault.find(x=>x.id===id);if(!v)return;v.streak=(v.streak||0)+1;v.last=Date.now();if(v.streak>=2)v.fixed=true;persist()}
 
 /* ---------------------------------------------------------------- hooks that feed the vault + SM-2 */
@@ -169,11 +173,12 @@ function drawQ(){const b=$("#rtov .rt-box");if(!b||!SS)return;const q=SS.qs[SS.i
 function finalize(j){const q=SS.qs[SS.i];if(!q||(SS.res&&SS.res!=="shown"))return;SS.res=j;const good=j==="ok"||j==="near",c=q.c,dur=Date.now()-(SS.qt||SS.t0);
  const quality=j==="ok"?(dur<8000?5:4):j==="near"?3:j==="skip"?0:1;
  if(c.cid&&!c.vid)sm2(c.cid,quality);else if(c.vid){sm2("vt:"+c.vid,quality)}
+ let ent=null;
  if(good&&j==="ok"){SS.ok++;if(c.vid)vaultOk(c.vid)}
  else{if(j==="near")SS.ok+=.5;const fr=c.vid?R.vault.find(x=>x.id===c.vid):null;
-  addMistake(fr?{src:fr.src,front:fr.front,back:fr.back,typed:SS.typed||"",tag:fr.tag,cid:fr.cid,hint:fr.hint,ex:fr.ex,mode:fr.mode}
+  ent=addMistake(fr?{src:fr.src,front:fr.front,back:fr.back,typed:SS.typed||"",tag:fr.tag,cid:fr.cid,hint:fr.hint,ex:fr.ex,mode:fr.mode}
    :{src:SS.mode==="diag"?"diag":"rescue",front:q.kind==="cloze"?q.bl.pre+"_____"+q.bl.post:q.kind==="scramble"?(q.hint||c.vi||"")+" ⇄ "+q.tokens.slice().sort().join(" · "):q.prompt||c.vi,back:q.answer,typed:SS.typed||"",hint:c.vi,ex:c.ex,cid:c.cid})}
- const tg=(R.vault.find(x=>x.back===q.answer)||{}).tag||"other";const t=SS.tags[tg]||(SS.tags[tg]={ok:0,n:0});t.n++;if(j==="ok")t.ok++;
+ const vt=c.vid?R.vault.find(x=>x.id===c.vid):null,tg0=vt&&vt.tag||ent&&ent.tag||classify({src:SS.mode,front:q.prompt||c.vi||"",back:q.answer,typed:"",topic:c.topic&&(c.topic.fr||c.topic)}),tg=TAGS[tg0]?tg0:"other";const t=SS.tags[tg]||(SS.tags[tg]={ok:0,n:0});t.n++;if(j==="ok")t.ok++;
  persist();drawQ()}
 Object.assign(ACT,{
  rt_chk:()=>{if(!SS||SS.res)return;const q=SS.qs[SS.i];let j;
@@ -217,7 +222,7 @@ document.addEventListener("change",e=>{const t=e.target;
 function weekRows(){const rows=[];const base=new Date();base.setHours(12,0,0,0);const cur=wkOf(base);let lastSnap=null;
  const keys=[];for(let i=7;i>=0;i--){const d=new Date(base);d.setDate(d.getDate()-7*i);keys.push(wkOf(d))}
  Object.keys(R.snap).sort().forEach(k=>{if(k<keys[0])lastSnap=R.snap[k]});
- keys.forEach(k=>{let n=0,ok=0;for(let j=0;j<7;j++){const d=new Date(k+"T12:00:00");d.setDate(d.getDate()+j);const h=R.hist[ymd(d)];if(h){n+=h.n;ok+=h.ok}}
+ keys.forEach(k=>{let n=0,ok=0;for(let j=0;j<7;j++){const d=new Date(k+"T12:00:00");d.setDate(d.getDate()+j);const h=dayH(ymd(d));if(h){n+=h.n;ok+=h.ok}}
   if(R.snap[k]!=null)lastSnap=R.snap[k];rows.push({wk:k,cur:k===cur,n,ok,ret:n?Math.round(100*ok/n):null,mas:lastSnap,dg:R.diag[k]?Math.round(100*R.diag[k].ok/Math.max(1,R.diag[k].n)):null})});return rows}
 function chartHTML(){const rows=weekRows(),W=640,H=240,l=44,r=44,t=18,bt=40,iw=W-l-r,ih=H-t-bt,mx=Math.max(5,...rows.map(x=>x.mas||0)),bw=iw/rows.length;
  const x=i=>l+bw*i+bw/2,yR=v=>t+ih*(1-v/100),yM=v=>t+ih*(1-v/mx);
@@ -244,17 +249,41 @@ window.afRetBackup={export:exportJSON,state:()=>R,session:()=>SS,rp:()=>RS};
 /* ---------------------------------------------------------------- cloud sync adapter (used by the "Cloud sync" block in index.html)
    One sync item per review card ("r:<card id>") and per Mistake Vault entry ("v:<entry id>"). Each item carries "mt", the time it was last
    changed on a device; the sync block sends that as the item's timestamp, so the most recent review or edit wins even if an older one arrives
-   later from a device that was offline. Deleting a vault entry sends a tombstone. Desk, history chart, diagnostics and roleplays stay per device. */
+   later from a device that was offline. Deleting a vault entry sends a tombstone. Desk (last review), the 8-week chart (per-device daily counts, summed), weekly checks and roleplay bests sync as "r:_x.*" items. */
 const SYNC_ID=/^[A-Za-z0-9_.:-]{1,78}$/,skey=(p,id)=>p+":"+(SYNC_ID.test(id)?id:"x."+hsh(id));
 const rPay=(id,s)=>({id,ef:+s.ef||2.5,n:s.n|0,iv:s.iv|0,due:+s.due||0,lapses:s.lapses|0,seen:s.seen|0,last:+s.last||0,mt:+s.last||+s.due||0});
 const VF=["ts","last","front","back","hint","ex","typed","src","tag","cnt","streak","fixed","cid","mode"];
 const vMt=v=>Math.max(+v.mt||0,+v.last||0,+v.ts||0);
 const vPay=v=>{const o={id:v.id};VF.forEach(k=>{o[k]=v[k]===undefined?null:v[k]});o.mt=vMt(v);return o};
-function syncItems(){const o={};
+/* desk, chart, weekly check and roleplays: keys "r:_x.*" (the sync block routes every "r:" key here) */
+const XP="r:_x.",xk=s=>XP+s,xid=id=>SYNC_ID.test(id)&&id.length<=60?id:"x"+hsh(id);
+function xItems(o){
+ const wk={};Object.keys(R.hist).forEach(d=>{if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const w=wkOf(new Date(d+"T12:00:00"));(wk[w]||(wk[w]={}))[d]=R.hist[d]});
+ Object.keys(wk).forEach(w=>{const days={};let mt=0;Object.keys(wk[w]).forEach(d=>{const x=wk[w][d];days[d]={n:x.n|0,ok:x.ok|0};mt=Math.max(mt,+x.t||0)});o[xk("h."+R.dev+"."+w)]={dev:R.dev,days,mt}});
+ Object.keys(R.diag).forEach(w=>{const g=R.diag[w];if(g&&/^\d{4}-\d\d-\d\d$/.test(w))o[xk("d."+w)]={wk:w,ok:g.ok|0,n:g.n|0,ts:+g.ts||0,tags:g.tags||{},mt:+g.ts||0}});
+ Object.keys(R.snap).forEach(w=>{if(/^\d{4}-\d\d-\d\d$/.test(w))o[xk("s."+w)]={wk:w,v:R.snap[w]|0,mt:+(R.snapT&&R.snapT[w])||0}});
+ Object.keys(R.rp).forEach(id=>{const r=R.rp[id];if(r)o[xk("p."+xid(id))]={id,best:+r.best||0,ts:+r.ts||0,mt:+r.ts||0}});
+ o[xk("k")]={lastReview:+R.lastReview||0,swept:+R.swept||0,created:+R.created||0,mt:Math.max(+R.lastReview||0,+R.swept||0)};}
+/* returns false when this device holds something newer or better; that item is then pushed instead */
+function xApply(k,d,ts){if(!d||typeof d!=="object")return true;const s=k.slice(XP.length),t=s[0];
+ if(t==="h"){const dev=String(d.dev||"");if(!/^[a-z0-9]{6,12}$/.test(dev)||dev===R.dev||!d.days)return true;const m=R.hx[dev]||(R.hx[dev]={});
+  Object.keys(d.days).forEach(day=>{const x=d.days[day];if(/^\d{4}-\d\d-\d\d$/.test(day)&&x)m[day]={n:x.n|0,ok:x.ok|0}});return true}
+ if(t==="d"){const w=String(d.wk||""),cur=R.diag[w];if(!/^\d{4}-\d\d-\d\d$/.test(w))return true;if(cur&&(+cur.ts||0)>(+d.ts||0))return false;
+  R.diag[w]={ok:d.ok|0,n:d.n|0,ts:+d.ts||ts,tags:d.tags&&typeof d.tags==="object"?d.tags:{}};return true}
+ if(t==="s"){const w=String(d.wk||"");if(!/^\d{4}-\d\d-\d\d$/.test(w))return true;const cur=R.snap[w];
+  if(cur!=null&&cur>(d.v|0)){(R.snapT||(R.snapT={}))[w]=Math.max(Date.now(),ts+1);return false}R.snap[w]=d.v|0;return true}
+ if(t==="p"){const id=String(d.id||"");if(!id)return true;const cur=R.rp[id];
+  if(cur&&(+cur.best||0)>(+d.best||0)){cur.ts=Math.max(Date.now(),ts+1);return false}
+  R.rp[id]={best:+d.best||0,ts:Math.max(+d.ts||0,cur?+cur.ts||0:0)};return true}
+ if(t==="k"){const a=+R.lastReview||0,b=+R.swept||0;R.lastReview=Math.max(a,+d.lastReview||0);R.swept=Math.max(b,+d.swept||0);if(+d.created>0)R.created=Math.min(+R.created||Date.now(),+d.created);
+  return !(a>(+d.lastReview||0)||b>(+d.swept||0))}
+ return true}
+function syncItems(){const o={};try{xItems(o)}catch(e){}
  Object.keys(R.sm).forEach(id=>{const s=R.sm[id];if(s&&typeof s==="object")o[skey("r",id)]=rPay(id,s)});
  R.vault.forEach(v=>{if(v&&v.id)o[skey("v",String(v.id))]=vPay(v)});return o}
 /* apply one remote item; returns true if applied, false if this device holds a newer version (it is then pushed instead) */
 function syncApply(k,d,ts){const t=k[0];
+ if(k.indexOf(XP)===0)return xApply(k,d,ts);
  if(t==="r"){const id=d&&d.id!=null?String(d.id):Object.keys(R.sm).find(x=>skey("r",x)===k);if(id==null)return true;const cur=R.sm[id];
   if(cur&&(+cur.last||+cur.due||0)>ts)return false;
   if(!d){delete R.sm[id];return true}
