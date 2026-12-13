@@ -3322,15 +3322,19 @@ function buildGram(){const out=[];
 /* ---- Music Vocab: built only from analysed songs ---- */
 function songs(){try{return(window.AFM&&AFM.MS&&AFM.MS.songs)||[]}catch(e){return[]}}
 const NL=new WeakMap();/* normalised lyric lines, computed once per song (was recomputed for every card: O(cards x lines) nrm2 calls froze the tab) */
-function nLines(s){const ls=s.lines||[];let c=NL.get(s);if(!c||c.n!==ls.length||c.ref!==ls){c={n:ls.length,ref:ls,a:ls.map(x=>typeof x==="string"&&x!=="♪"?nrm2(x):null)};NL.set(s,c)}return c.a}
+function nLines(s){const ls=s.lines||[];let c=NL.get(s);if(!c||c.n!==ls.length||c.ref!==ls){const a=ls.map(x=>typeof x==="string"&&x!=="♪"?nrm2(x):null);c={n:ls.length,ref:ls,a};NL.set(s,c)}return c}
+let CX=new Map(),CXk="";/* ctxFor results, reused across rebuilds while the songs are unchanged */
 function ctxFor(term,sid,title){const L=songs();if(!L.length)return null;
+ const sig=L.length+":"+L.reduce((n,x)=>n+((x.lines&&x.lines.length)||0),0);if(sig!==CXk){CX=new Map();CXk=sig}
+ const ck=term+"|"+(sid||"")+"|"+(title||"");if(CX.has(ck))return CX.get(ck);const r=ctxFor0(term,sid,title,L);CX.set(ck,r);return r}
+function ctxFor0(term,sid,title,L){
  const parts=String(term).split(/[…\.]{1,3}|\(|\)|qqn|qqch|\//).map(x=>x.replace(/^(un|une|le|la|les|l’|l'|se|s’|s'|d’|de|des|du)\s+/i,"").trim()).filter(x=>x.length>=3).sort((a,b)=>b.length-a.length);if(!parts.length)return null;
  const pat=parts[0],n=nrm2(pat),re=new RegExp("(^|[^a-z])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/[’']/g,"[’' ]")+"([^a-z]|$)"),stem=n.length>=6&&!/\s/.test(n)?new RegExp("(^|[^a-z])"+n.slice(0,-2).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")):null;
  const pri=L.slice().sort((a,b)=>((b.id===sid||(title&&b.title&&title.includes(b.title)))?1:0)-((a.id===sid||(title&&a.title&&title.includes(a.title)))?1:0));
- for(const pass of[re,stem]){if(!pass)continue;for(const s of pri){const ls=s.lines||[],nl=nLines(s);for(let i=0;i<ls.length;i++){if(nl[i]!==null&&pass.test(nl[i])){const tr=s.an&&s.an.tr&&s.an.tr[i];return{line:ls[i],vi:(tr&&tr.vi)||"",title:s.title||"",artist:s.artist||""}}}}}
+ for(const pass of[re,stem]){if(!pass)continue;for(const s of pri){const ls=s.lines||[],nc=nLines(s),nl=nc.a;for(let i=0;i<ls.length;i++){if(nl[i]!==null&&pass.test(nl[i])){const tr=s.an&&s.an.tr&&s.an.tr[i];return{line:ls[i],vi:(tr&&tr.vi)||"",title:s.title||"",artist:s.artist||""}}}}}
  return null}
 function buildMusic(){const out=[],seen=new Set(),M=S.mus||{};
- const add=(o)=>{const k=nrm2(o.f);if(!k||seen.has(k))return;seen.add(k);o.deck="music";o.id="m:"+hsh(o.f);o.sf=o.f;o.fl=1;o.ctx=ctxFor(o.f,o.sid,o.src);o.sx=o.x;out.push(mk(o))};
+ const add=(o)=>{const k=nrm2(o.f);if(!k||seen.has(k))return;seen.add(k);o.deck="music";o.id="m:"+hsh(o.f);o.sf=o.f;o.fl=1;o.sx=o.x;const c=mk(o);{let v,d=0;const f=c.f,sd=o.sid,sr=o.src;Object.defineProperty(c,"ctx",{enumerable:true,configurable:true,get(){if(!d){v=ctxFor(f,sd,sr);d=1}return v},set(x){v=x;d=1}})}/* lazy: the lyric-line lookup only runs for cards that are shown or searched */out.push(c)};
  (S.mzc||[]).forEach(c=>{if(c.d==="ar"&&!c.src)return;const kind=c.d==="ar"?"Argot · idiome":c.g==="Cấu trúc trong nhạc"?"Cấu trúc · cụm câu":"Từ vựng";add({f:c.f,b:c.v,x:c.x||"",src:c.src||"",tag:kind})});
  (M.s||[]).forEach(x=>add({f:x.fr,b:x.vi,x:x.vd||"",src:x.src,sid:x.sid,tag:x.lo?"Argot · idiome":"Cụm từ chính"}));
  (M.b||[]).forEach(x=>add({f:x.fr,b:x.vi,x:x.vd||"",src:x.src,sid:x.sid,tag:"Beaux mots"}));
